@@ -160,7 +160,7 @@ scaffolding phase.
 
 Differentiator nobody else publishes:
 
-- **17 ADRs publicly tracked** — every architectural decision justified
+- **18 ADRs publicly tracked** — every architectural decision justified
   and reviewable. [Browse them →](docs/adr/)
 - **OWASP Web Top 10 (2021) + LLM Top 10 (2025)** explicitly mapped to
   controls in [ADR 014](docs/adr/014-security-by-design.md).

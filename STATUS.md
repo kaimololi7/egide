@@ -32,31 +32,32 @@
   `agents/` (common, compliance, orchestrator), `edge/agent`,
   `packages/` (db, llm-router, messaging, oscal, policy-targets, ui — 6),
   `ontologies/` (10 clusters), `deploy/` (docker compose + Helm chart
-  with 5 vendored deps), `docs/` (17 ADRs + threat models + tutorials),
+  with 5 vendored deps), `docs/` (18 ADRs + threat models + tutorials),
   `scripts/e2e-demo.sh`.
 - Root manifests: `package.json` (pnpm workspace), `pnpm-workspace.yaml`,
   `turbo.json`, `go.work`, `pyproject.toml` (uv workspace),
   `.gitleaks.toml`, `osv-scanner.toml`, `.dockerignore`.
 - 10 Dockerfiles (one per service + apps).
 - License: AGPL-3.0-only (`LICENSE`) + commercial placeholder (`LICENSE-COMMERCIAL.md`).
-- **17 ADRs gravé** (cf. `docs/adr/`):
+- **18 ADRs gravé** (cf. `docs/adr/`):
   - 001 Foundation (positioning, audience, scope)
   - 002 Licensing (AGPL + commercial dual)
   - 003 Stack (TS + Go + Python) — *amended 2026-05-05*
   - 004 Multi-LLM router with degraded mode — *amended 2026-05-05*
   - 005 Policy-as-Code multi-target — *MVP scope reduction 2026-05-05*
-  - **006 Graph persistence (PG recursive CTE + JSONB)**
-  - **007 RAG normative (pgvector)**
-  - **008 Job queue (NATS JetStream from M1)**
-  - **009 Eval framework (custom pytest, Inspect AI later)**
-  - **010 Approval workflow primitives**
-  - **011 Agent strategy (super-agent + PydanticAI)**
-  - **012 Terminology (agents / AI workers / collectors)**
-  - **013 MVP persona (technical staff + operational RSSI)**
-  - **014 Security by design (OWASP Web + LLM Top 10)**
-  - **015 Architectural principles (hexagonal selective + DDD + 12-factor)**
-  - **016 Secure SDLC (full-strict from M1)**
-  - **017 Front-end identity and design system**
+  - 006 Graph persistence (PG recursive CTE + JSONB)
+  - 007 RAG normative (pgvector)
+  - 008 Job queue (NATS JetStream from M1)
+  - 009 Eval framework (custom pytest, Inspect AI later)
+  - 010 Approval workflow primitives
+  - 011 Agent strategy (super-agent + PydanticAI)
+  - 012 Terminology (agents / AI workers / collectors)
+  - 013 MVP persona (technical staff + operational RSSI)
+  - 014 Security by design (OWASP Web + LLM Top 10)
+  - 015 Architectural principles (hexagonal selective + DDD + 12-factor)
+  - 016 Secure SDLC (full-strict from M1)
+  - 017 Front-end identity and design system
+  - **018 Marketing split into apps/landing (static export) — closes M6 open question**
 - Architecture, roadmap (recalibrated to 18-24 months), editions matrix,
   migration plan, Intent IR spec, security overview, architecture
   principles guide, threat model template, design system reference,
@@ -141,7 +142,7 @@
 
 ### Security baseline
 
-- 17 ADRs published, OWASP Web Top 10 + LLM Top 10 mapped to controls.
+- 18 ADRs published, OWASP Web Top 10 + LLM Top 10 mapped to controls.
 - 4 threat models (multi-tenant-isolation, api-gateway, llm-router,
   README template).
 - Full-strict CI: lint + typecheck + tests + semgrep + gosec + ruff-sec
@@ -170,17 +171,19 @@
 
 ## Open questions for M6 / M7
 
-1. **Open-source the repo** — pitch is « 17 ADRs publicly tracked » but
+1. **Open-source the repo** — pitch is « 18 ADRs publicly tracked » but
    the repo is still private at `kaimololi7/egide`. Each day private
    forfeits Show HN / r/sysadmin discoverability. Decide before tag
    `v0.2.0`.
 2. **Trademark "Egide" / "Égide" in EU** — still pending. Required
-   before public release if we want to defend the brand.
+   before public release if we want to defend the brand. Estimated
+   cost ~€1 200 via INPI direct (FR + EU class 9 + 42).
 3. **Repo owner** — `kaimololi7/` is personal ; transfer to an org
    `egide-io/egide` before M9 if we want a credible commercial face.
-4. **`apps/landing` separation** — keep separated from `apps/web` (build
-   leanness for the marketing surface) or merge ? A short ADR 018 would
-   document the choice either way.
+4. ~~**`apps/landing` separation**~~ — **closed by ADR 018**
+   (2026-05-07) : keep static `apps/landing` separate from
+   `apps/web` server-runtime. Anti-drift via `@egide/ui` shared
+   primitives + paired-PR review.
 
 ## Decisions taken (2026-05-05)
 
@@ -447,7 +450,7 @@ Future Claude Code sessions should:
 
 1. Open this `STATUS.md` for current phase + delivered scope.
 2. Read `CLAUDE.md` for principles, terminology, security rules.
-3. Read the relevant ADR before touching a service (17 ADRs).
+3. Read the relevant ADR before touching a service (18 ADRs).
 4. Read `docs/architecture-principles.md` before writing code.
 5. Read `docs/security.md` before any security-relevant change.
 6. Consult `docs/migration.md` for "where does X come from".
