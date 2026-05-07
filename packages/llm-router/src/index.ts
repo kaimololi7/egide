@@ -21,6 +21,7 @@ export type {
   RouterConfig,
   TenantAIConfig,
   AuditEntry,
+  RateLimiter,
 } from "./types.js";
 
 export {

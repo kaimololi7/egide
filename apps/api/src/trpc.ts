@@ -136,6 +136,8 @@ export const appRouter = router({
     compliance: complianceRouter,
     audit: auditRouter,
     governance: governanceRouter,
+    // LLM is exposed as a direct REST route /v1/llm/complete (cf. server.ts)
+    // — orchestrator uses plain JSON, not tRPC superjson envelope.
   }),
 });
 
