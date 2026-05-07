@@ -14,7 +14,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import TypeVar
 
 from agents_common.errors import CircuitBreakerOpenError
@@ -22,7 +22,7 @@ from agents_common.errors import CircuitBreakerOpenError
 T = TypeVar("T")
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     CLOSED = "closed"
     OPEN = "open"
     HALF_OPEN = "half_open"
@@ -105,10 +105,7 @@ class CircuitBreaker:
         async with self._lock:
             self._failure_count += 1
             self._success_count = 0
-            if self._state == CircuitState.HALF_OPEN:
-                self._state = CircuitState.OPEN
-                self._opened_at = time.monotonic()
-            elif (
+            if self._state == CircuitState.HALF_OPEN or (
                 self._state == CircuitState.CLOSED
                 and self._failure_count >= self.config.failure_threshold
             ):

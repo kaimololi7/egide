@@ -5,9 +5,8 @@ Used as a universal fallback for formats Docling doesn't handle well.
 
 from __future__ import annotations
 
-import io
-import tempfile
 import os
+import tempfile
 
 from ..models import ChunkMetadata, DocumentChunk, ExtractorName
 

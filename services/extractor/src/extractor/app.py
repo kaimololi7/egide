@@ -43,6 +43,9 @@ async def health() -> HealthResponse:
     return HealthResponse()
 
 
+_FILE_DESC = File(..., description="Document to extract (PDF, DOCX, HTML, TXT, ...)")
+
+
 @app.post(
     "/v1/extract",
     response_model=ExtractResponse,
@@ -51,7 +54,7 @@ async def health() -> HealthResponse:
     summary="Extract structured text from a document",
 )
 async def extract(
-    file: UploadFile = File(..., description="Document to extract (PDF, DOCX, HTML, TXT, ...)"),
+    file: UploadFile = _FILE_DESC,
     tenant_id: str = Form(..., description="Tenant UUID (injected by gateway)"),
     # Gateway injects trace ID; optional for internal calls
     x_trace_id: str | None = Header(default=None, alias="X-Trace-Id"),
@@ -59,11 +62,11 @@ async def extract(
     # Validate tenant_id format (ADR 014 §A01)
     try:
         uuid.UUID(tenant_id)
-    except ValueError:
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="tenant_id must be a valid UUID",
-        )
+        ) from exc
 
     filename = file.filename or "unknown"
     mime_type = file.content_type or "application/octet-stream"
@@ -76,7 +79,7 @@ async def extract(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to read uploaded file",
-        )
+        ) from exc
 
     try:
         result = dispatch(
@@ -90,7 +93,7 @@ async def extract(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
-        )
+        ) from exc
     except Exception as exc:
         logger.error(
             "Unexpected extraction error",
@@ -100,7 +103,7 @@ async def extract(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Extraction failed",
-        )
+        ) from exc
 
     return result
 

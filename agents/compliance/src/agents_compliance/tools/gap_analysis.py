@@ -50,9 +50,9 @@ Return ONLY JSON matching the schema.
 """
 
 
-def _severity_literal(s: str) -> GapFinding.__annotations__["severity"]:  # type: ignore[misc]
+def _severity_literal(s: str) -> str:
     allowed = {"critical", "major", "minor", "observation"}
-    return s if s in allowed else "observation"  # type: ignore[return-value]
+    return s if s in allowed else "observation"
 
 
 async def gap_analysis(
@@ -84,8 +84,7 @@ async def gap_analysis(
     )
 
     anchor_block = "\n".join(
-        f"  [{a.chunk_id}] {a.framework} {a.clause} — {a.title}"
-        for a in required_anchors
+        f"  [{a.chunk_id}] {a.framework} {a.clause} — {a.title}" for a in required_anchors
     )
     existing_block = "\n".join(f"  - {s}" for s in existing_policy_summaries[:30])
 

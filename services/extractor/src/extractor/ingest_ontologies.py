@@ -128,10 +128,14 @@ async def embed(texts: list[str]) -> list[list[float] | None]:
         elif EMBEDDING_PROVIDER == "openai_compat":
             return await _embed_openai_compat(texts)
         else:
-            logger.warning("Unknown EMBEDDING_PROVIDER=%s — skipping embeddings", EMBEDDING_PROVIDER)
+            logger.warning(
+                "Unknown EMBEDDING_PROVIDER=%s — skipping embeddings", EMBEDDING_PROVIDER
+            )
             return [None] * len(texts)
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Embedding failed (%s) — continuing without vectors: %s", type(exc).__name__, exc)
+    except Exception as exc:
+        logger.warning(
+            "Embedding failed (%s) — continuing without vectors: %s", type(exc).__name__, exc
+        )
         return [None] * len(texts)
 
 
@@ -158,7 +162,9 @@ def flatten_anchors(clusters: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "cluster": cluster_id,
                     "framework": _framework_label(anchor.get("framework", "")),
                     "clause": anchor.get("ref", ""),
-                    "title": anchor.get("objective") or anchor.get("obligation_fr") or anchor.get("ref", ""),
+                    "title": anchor.get("objective")
+                    or anchor.get("obligation_fr")
+                    or anchor.get("ref", ""),
                     "text": _chunk_text(anchor, cluster_label),
                     "metadata": json.dumps(
                         {
@@ -185,9 +191,7 @@ async def upsert_chunks(rows: list[dict[str, Any]], embeddings: list[list[float]
             # (idempotent re-run support)
             clusters_seen = {row["cluster"] for row in rows}
             for cluster in clusters_seen:
-                await cur.execute(
-                    "DELETE FROM ontology_chunks WHERE cluster = %s", (cluster,)
-                )
+                await cur.execute("DELETE FROM ontology_chunks WHERE cluster = %s", (cluster,))
 
             for row, emb in zip(rows, embeddings, strict=True):
                 emb_value = f"[{','.join(str(x) for x in emb)}]" if emb else None

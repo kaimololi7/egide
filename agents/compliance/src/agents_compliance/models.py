@@ -8,13 +8,13 @@ These types flow through the PydanticAI super-agent (cf. ADR 011 Strategy B):
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
 # ── Framework anchors (normative references) ──────────────────────────────────
+
 
 class NormativeAnchor(BaseModel):
     """A cited reference in a normative framework (ISO, NIS2, DORA, etc.)."""
@@ -29,7 +29,8 @@ class NormativeAnchor(BaseModel):
 
 # ── Pyramid layer types ────────────────────────────────────────────────────────
 
-class PyramidLayer(str, Enum):
+
+class PyramidLayer(StrEnum):
     DIRECTIVE = "directive"
     POLICY = "policy"
     PROCEDURE = "procedure"
@@ -50,6 +51,7 @@ class ClassifiedChunk(BaseModel):
 
 
 # ── Draft artifacts ────────────────────────────────────────────────────────────
+
 
 class DraftPolicy(BaseModel):
     """A governance policy artifact generated from document chunks + anchors."""
@@ -86,6 +88,7 @@ class GapAnalysis(BaseModel):
 
 
 # ── Validation result ──────────────────────────────────────────────────────────
+
 
 class ValidationIssue(BaseModel):
     rule_id: str

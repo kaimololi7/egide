@@ -106,7 +106,7 @@ class OrchestratorWorker:
                 break
             try:
                 await handler(msg)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("orchestrator handler crash: %s", exc)
                 await msg.nak()
 
@@ -178,11 +178,9 @@ class OrchestratorWorker:
                 elapsed_ms,
             )
             await msg.ack()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             machine.mark_failed(str(exc))
-            await self._publish_progress(
-                machine.state, J1Phase.FAILED, f"pipeline error: {exc}"
-            )
+            await self._publish_progress(machine.state, J1Phase.FAILED, f"pipeline error: {exc}")
             await msg.term()
 
     async def _phase_anchoring(self, machine: J1StateMachine) -> None:
@@ -257,9 +255,7 @@ class OrchestratorWorker:
         back to the templated draft for that cluster so the pipeline
         keeps moving.
         """
-        await self._publish_progress(
-            machine.state, J1Phase.DRAFTING, "drafting policy artifacts"
-        )
+        await self._publish_progress(machine.state, J1Phase.DRAFTING, "drafting policy artifacts")
 
         anchors = machine.state.anchors
         if not anchors:
@@ -304,9 +300,7 @@ class OrchestratorWorker:
             }
 
             if use_llm:
-                llm_draft = await self._llm_draft_for_cluster(
-                    machine, prefix, group, cited
-                )
+                llm_draft = await self._llm_draft_for_cluster(machine, prefix, group, cited)
                 if llm_draft is not None:
                     drafts.append(llm_draft)
                     continue
@@ -337,8 +331,7 @@ class OrchestratorWorker:
             return None
 
         anchor_summary = "\n".join(
-            f"- {a.get('framework')} {a.get('clause')}: {a.get('title') or ''}"
-            for a in anchors
+            f"- {a.get('framework')} {a.get('clause')}: {a.get('title') or ''}" for a in anchors
         )
 
         system = (
@@ -400,7 +393,6 @@ class OrchestratorWorker:
             logger.warning("llm draft fallback for %s: %s", prefix, exc)
             return None
 
-
     async def _phase_validating(self, machine: J1StateMachine) -> None:
         await self._publish_progress(
             machine.state, J1Phase.VALIDATING, "running 25 deterministic rules"
@@ -443,9 +435,7 @@ class OrchestratorWorker:
           - Writes an audit_logs entry.
         Idempotent on (pyramid_id, content_hash).
         """
-        await self._publish_progress(
-            machine.state, J1Phase.STORING, "persisting pyramid version"
-        )
+        await self._publish_progress(machine.state, J1Phase.STORING, "persisting pyramid version")
         if self._http is None:
             machine.mark_failed("HTTP client not initialized")
             return
@@ -545,9 +535,7 @@ class OrchestratorWorker:
             },
         )
 
-    async def _publish_progress(
-        self, state: J1State, phase: J1Phase, message: str
-    ) -> None:
+    async def _publish_progress(self, state: J1State, phase: J1Phase, message: str) -> None:
         if self._js is None:
             return
         payload = json.dumps(

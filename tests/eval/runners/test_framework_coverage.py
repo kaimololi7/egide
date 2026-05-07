@@ -51,8 +51,7 @@ def test_yaml_loads() -> None:
 def test_min_fixtures_per_framework(framework: str) -> None:
     fixtures = [f for f in load() if f.get("framework") == framework]
     assert len(fixtures) >= MIN_PER_FRAMEWORK, (
-        f"need at least {MIN_PER_FRAMEWORK} fixtures for {framework}, "
-        f"found {len(fixtures)}"
+        f"need at least {MIN_PER_FRAMEWORK} fixtures for {framework}, found {len(fixtures)}"
     )
 
 

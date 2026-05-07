@@ -16,9 +16,7 @@ from collections.abc import Awaitable, Callable
 from agents_common.errors import HallucinationDetectedError
 
 # Matches "iso27001-2022:A.8.13", "nis2:Art.21.2.b", "dora:Chap.4", etc.
-ANCHOR_PATTERN = re.compile(
-    r"\b(iso27001-2022|iso9001-2026|nis2|dora|cis|hds):([A-Za-z0-9._-]+)\b"
-)
+ANCHOR_PATTERN = re.compile(r"\b(iso27001-2022|iso9001-2026|nis2|dora|cis|hds):([A-Za-z0-9._-]+)\b")
 
 
 class HallucinationGuard:

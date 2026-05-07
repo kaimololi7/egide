@@ -179,6 +179,7 @@ class ComplianceSuperAgent:
 
 # ── Degraded-mode helpers (template_only) ───────────────────────────────────
 
+
 def _heuristic_classify(chunk_id: str, text: str) -> ClassifiedChunk:
     """
     Keyword-based layer detection for template_only mode.
@@ -199,71 +200,145 @@ def _heuristic_classify(chunk_id: str, text: str) -> ClassifiedChunk:
     # All checked with word boundaries to avoid false positives:
     # "board" in "onboarding", "mission" in "emission", "vision" in "provisioning"
     directive_exact_words = [
-        "board", "mandate", "mission", "vision", "strategic", "strategy",
-        "commitment", "commits",
+        "board",
+        "mandate",
+        "mission",
+        "vision",
+        "strategic",
+        "strategy",
+        "commitment",
+        "commits",
     ]
     directive_phrases = [
-        "board of directors", "comex", "chief executive", "ceo ", "coo ",
-        "ciso mandate", "management statement", "executive leadership",
+        "board of directors",
+        "comex",
+        "chief executive",
+        "ceo ",
+        "coo ",
+        "ciso mandate",
+        "management statement",
+        "executive leadership",
         "supervisory board",
     ]
-    if (
-        any(has_word(w) for w in directive_exact_words)
-        or any(w in text_lower for w in directive_phrases)
+    if any(has_word(w) for w in directive_exact_words) or any(
+        w in text_lower for w in directive_phrases
     ):
         layer = PyramidLayer.DIRECTIVE
 
     # PROCESS — checked before KPI to avoid false positives from mentions of KPI/metrics
     elif any(
         w in text_lower
-        for w in ("lifecycle", "continuous cycle", "pdca", "ongoing process",
-                  "recurring", "end-to-end", "risk register", "risk committee",
-                  "runs annually", "annual cycle", "quarterly cycle",
-                  "processus de gestion", "cycle de", "risk treatment cycle",
-                  "improvement backlog", "improvement cycle")
-    ) or (
-        has_word("cycle") and any(
-            w in text_lower for w in ("review", "identify", "assess", "monitor")
+        for w in (
+            "lifecycle",
+            "continuous cycle",
+            "pdca",
+            "ongoing process",
+            "recurring",
+            "end-to-end",
+            "risk register",
+            "risk committee",
+            "runs annually",
+            "annual cycle",
+            "quarterly cycle",
+            "processus de gestion",
+            "cycle de",
+            "risk treatment cycle",
+            "improvement backlog",
+            "improvement cycle",
         )
+    ) or (
+        has_word("cycle")
+        and any(w in text_lower for w in ("review", "identify", "assess", "monitor"))
     ):
         layer = PyramidLayer.PROCESS
 
     # KPI — metrics and targets
     elif any(
         w in text_lower
-        for w in ("kpi", "metric", "mttd", "mttr", "sla", "slo",
-                  "coverage rate", "completion rate", "click rate", "success rate",
-                  "pass rate", "error budget", "burn rate",
-                  "taux de", "objectif ≤", "objectif ≥", "objectif ",
-                  "target ≤", "target ≥",
-                  "mesuré", "mesured", "measured weekly", "measured monthly",
-                  "reported quarterly", "reported monthly", "reported weekly",
-                  "non-conformités", "non-conformities",
-                  "below-target", "above-target")
+        for w in (
+            "kpi",
+            "metric",
+            "mttd",
+            "mttr",
+            "sla",
+            "slo",
+            "coverage rate",
+            "completion rate",
+            "click rate",
+            "success rate",
+            "pass rate",
+            "error budget",
+            "burn rate",
+            "taux de",
+            "objectif ≤",
+            "objectif ≥",
+            "objectif ",
+            "target ≤",
+            "target ≥",
+            "mesuré",
+            "mesured",
+            "measured weekly",
+            "measured monthly",
+            "reported quarterly",
+            "reported monthly",
+            "reported weekly",
+            "non-conformités",
+            "non-conformities",
+            "below-target",
+            "above-target",
+        )
     ):
         layer = PyramidLayer.KPI
 
     # PROCEDURE — step-by-step instructions with actors and SLAs
     elif any(
         w in text_lower
-        for w in ("step", "procedure", "how to", "follow",
-                  "submit the", "submits the", "notifies the", "notifie",
-                  "creates a ticket", "ouvre un ticket",
-                  "provision", "deprovision",
-                  "1)", "(1)", "step 1", "(a)", "first step",
-                  "handoff", "sign-off", "sign off", "sign_off")
+        for w in (
+            "step",
+            "procedure",
+            "how to",
+            "follow",
+            "submit the",
+            "submits the",
+            "notifies the",
+            "notifie",
+            "creates a ticket",
+            "ouvre un ticket",
+            "provision",
+            "deprovision",
+            "1)",
+            "(1)",
+            "step 1",
+            "(a)",
+            "first step",
+            "handoff",
+            "sign-off",
+            "sign off",
+            "sign_off",
+        )
     ) and not any(
         # Exclude if also matches "must/shall" predominance (policy wins)
-        w in text_lower for w in ("prohibited", "policy shall", "must comply")
+        w in text_lower
+        for w in ("prohibited", "policy shall", "must comply")
     ):
         layer = PyramidLayer.PROCEDURE
 
     # POLICY — rules and requirements
     elif any(
         w in text_lower
-        for w in ("must", "shall", "prohibited", "required", "policy",
-                  "mandatory", "forbidden", "allowed only", "not allowed",
-                  "must not", "is required")
+        for w in (
+            "must",
+            "shall",
+            "prohibited",
+            "required",
+            "policy",
+            "mandatory",
+            "forbidden",
+            "allowed only",
+            "not allowed",
+            "must not",
+            "is required",
+        )
     ):
         layer = PyramidLayer.POLICY
 

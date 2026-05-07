@@ -13,11 +13,10 @@ Cascade (cf. CLAUDE.md):
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
-import logging
 
-from .models import DocumentChunk, ExtractResponse, ExtractorName
 from .extractors import (
     DoclingExtractorError,
     extract_with_docling,
@@ -25,6 +24,7 @@ from .extractors import (
     extract_with_markitdown,
     extract_with_pypdf,
 )
+from .models import DocumentChunk, ExtractorName, ExtractResponse
 
 logger = logging.getLogger(__name__)
 
@@ -32,20 +32,22 @@ logger = logging.getLogger(__name__)
 MAX_FILE_BYTES = 50 * 1024 * 1024
 
 # Allowed MIME types
-ALLOWED_MIMES: frozenset[str] = frozenset({
-    "application/pdf",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # docx
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",  # pptx
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",  # xlsx
-    "text/html",
-    "text/plain",
-    "text/markdown",
-    "text/x-markdown",
-    "image/png",
-    "image/jpeg",
-    "image/tiff",
-    "image/webp",
-})
+ALLOWED_MIMES: frozenset[str] = frozenset(
+    {
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # docx
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",  # pptx
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",  # xlsx
+        "text/html",
+        "text/plain",
+        "text/markdown",
+        "text/x-markdown",
+        "image/png",
+        "image/jpeg",
+        "image/tiff",
+        "image/webp",
+    }
+)
 
 
 class ExtractionError(Exception):
@@ -70,9 +72,7 @@ def dispatch(
 
     # \u2014 Input validation (cf. ADR 014 \u00a7A04) \u2014
     if size_bytes > MAX_FILE_BYTES:
-        raise ExtractionError(
-            f"File too large: {size_bytes} bytes (max {MAX_FILE_BYTES})"
-        )
+        raise ExtractionError(f"File too large: {size_bytes} bytes (max {MAX_FILE_BYTES})")
     if mime_type not in ALLOWED_MIMES:
         raise ExtractionError(f"Unsupported MIME type: {mime_type!r}")
     if size_bytes == 0:
@@ -153,8 +153,4 @@ def dispatch(
 def _split_plain_text(text: str) -> list[DocumentChunk]:
     """Split plain text into chunks by double newline."""
     paragraphs = text.split("\n\n")
-    return [
-        DocumentChunk(text=p.strip())
-        for p in paragraphs
-        if p.strip()
-    ]
+    return [DocumentChunk(text=p.strip()) for p in paragraphs if p.strip()]

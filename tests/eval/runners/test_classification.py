@@ -24,12 +24,8 @@ sys.path.insert(0, str(REPO_ROOT / "agents" / "compliance" / "src"))
 
 from agents_compliance.agent import _heuristic_classify  # noqa: E402
 
-
 FIXTURES_PATH = (
-    pathlib.Path(__file__).parent.parent
-    / "fixtures"
-    / "classification"
-    / "clf_fixtures.yaml"
+    pathlib.Path(__file__).parent.parent / "fixtures" / "classification" / "clf_fixtures.yaml"
 )
 
 
@@ -55,9 +51,7 @@ def test_heuristic_classify(fixture: dict) -> None:
     and do not count against the ≥75% target (ADR 009).
     """
     if fixture.get("xfail_heuristic"):
-        pytest.xfail(
-            f"Known heuristic limitation: {fixture.get('hint', fixture['id'])}"
-        )
+        pytest.xfail(f"Known heuristic limitation: {fixture.get('hint', fixture['id'])}")
 
     result = _heuristic_classify(fixture["id"], fixture["text"])
     assert result.chunk_id == fixture["id"]

@@ -68,15 +68,13 @@ class AuditedToolWrapper:
         # TODO M1 S2: POST to apps/api /v1/llm/audit, or publish on
         # NATS subject egide.v1.llm.calls.
 
-    def with_extra(self, **fields: Any) -> AuditContext:  # noqa: ANN401
+    def with_extra(self, **fields: Any) -> AuditContext:
         """Build a new AuditContext extended with extra fields."""
         return AuditContext(
             tenant_id=self.audit_context.tenant_id,
             actor_id=self.audit_context.actor_id,
             pyramid_id=fields.get("pyramid_id", self.audit_context.pyramid_id),
-            journey_phase=fields.get(
-                "journey_phase", self.audit_context.journey_phase
-            ),
+            journey_phase=fields.get("journey_phase", self.audit_context.journey_phase),
             worker_name=fields.get("worker_name", self.audit_context.worker_name),
             trace_id=self.audit_context.trace_id,
         )

@@ -17,27 +17,29 @@ import uuid
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "agents" / "compliance" / "src"))
 
+import pytest  # noqa: E402
+
 from agents_compliance.models import (  # noqa: E402
-    GapFinding,
     GapAnalysis,
+    GapFinding,
     NormativeAnchor,
     PyramidLayer,
     ValidationIssue,
     ValidationResult,
 )
 
-
 # ── NormativeAnchor ───────────────────────────────────────────────────────────
 
+
 def _anchor(**kwargs) -> NormativeAnchor:
-    defaults = dict(
-        chunk_id=str(uuid.uuid4()),
-        framework="ISO27001:2022",
-        clause="A.8.7",
-        title="Malware protection",
-        text="Controls against malware SHALL be implemented.",
-        similarity_score=0.92,
-    )
+    defaults = {
+        "chunk_id": str(uuid.uuid4()),
+        "framework": "ISO27001:2022",
+        "clause": "A.8.7",
+        "title": "Malware protection",
+        "text": "Controls against malware SHALL be implemented.",
+        "similarity_score": 0.92,
+    }
     return NormativeAnchor(**(defaults | kwargs))
 
 
@@ -45,11 +47,9 @@ def test_anchor_similarity_bounds():
     a = _anchor(similarity_score=1.0)
     assert a.similarity_score == 1.0
     import pydantic
+
     with pytest.raises((pydantic.ValidationError, ValueError)):
         _anchor(similarity_score=1.1)
-
-
-import pytest
 
 
 def test_anchor_similarity_zero():
@@ -58,6 +58,7 @@ def test_anchor_similarity_zero():
 
 
 # ── GapFinding ────────────────────────────────────────────────────────────────
+
 
 def test_gap_finding_severity_values():
     anchor = _anchor()
@@ -74,6 +75,7 @@ def test_gap_finding_severity_values():
 
 def test_gap_finding_invalid_severity():
     import pydantic
+
     with pytest.raises(pydantic.ValidationError):
         GapFinding(
             gap_id=str(uuid.uuid4()),
@@ -86,8 +88,10 @@ def test_gap_finding_invalid_severity():
 
 # ── GapAnalysis ───────────────────────────────────────────────────────────────
 
+
 def test_gap_analysis_coverage_bounds():
     import pydantic
+
     with pytest.raises(pydantic.ValidationError):
         GapAnalysis(
             pyramid_id="p1",
@@ -110,6 +114,7 @@ def test_gap_analysis_empty_findings():
 
 
 # ── ValidationResult ──────────────────────────────────────────────────────────
+
 
 def test_validation_result_passed():
     vr = ValidationResult(
@@ -143,6 +148,7 @@ def test_validation_result_with_issues():
 
 
 # ── PyramidLayer enum ─────────────────────────────────────────────────────────
+
 
 def test_pyramid_layer_values():
     assert PyramidLayer.DIRECTIVE.value == "directive"

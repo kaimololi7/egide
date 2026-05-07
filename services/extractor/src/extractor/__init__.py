@@ -1,4 +1,5 @@
 """egide-extractor — document extraction service."""
+
 from .app import app
 
 __all__ = ["app"]

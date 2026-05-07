@@ -18,20 +18,17 @@ from __future__ import annotations
 
 import json
 import os
+import pathlib
 import urllib.error
 import urllib.request
 from typing import Any
 
 import pytest
 import yaml
-import pathlib
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 FIXTURES_PATH = (
-    pathlib.Path(__file__).parent.parent
-    / "fixtures"
-    / "coherence"
-    / "coh_fixtures.yaml"
+    pathlib.Path(__file__).parent.parent / "fixtures" / "coherence" / "coh_fixtures.yaml"
 )
 
 VALIDATOR_URL = os.environ.get("VALIDATOR_URL", "http://localhost:8002")
@@ -93,7 +90,14 @@ def _python_validate(graph: list[dict]) -> dict[str, Any]:
     for node in graph:
         nid = node.get("id", "")
         if nid in id_map:
-            issues.append({"rule_id": "R-021", "message": f"Duplicate node id: {nid!r}", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-021",
+                    "message": f"Duplicate node id: {nid!r}",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
         else:
             id_map[nid] = node
 
@@ -107,44 +111,100 @@ def _python_validate(graph: list[dict]) -> dict[str, Any]:
 
         # R-001 — directives must be root
         if layer == "directive" and parent_id is not None:
-            issues.append({"rule_id": "R-001", "message": "Directive must have no parent", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-001",
+                    "message": "Directive must have no parent",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
 
         # R-003 — policy must have a parent
         if layer == "policy" and (parent_id is None or parent_id not in id_map):
-            issues.append({"rule_id": "R-003", "message": "Policy must have a parent directive", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-003",
+                    "message": "Policy must have a parent directive",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
 
         # R-004 — procedure must be under policy
         if layer == "procedure" and parent_id is not None:
             parent = id_map.get(parent_id)
             if parent and parent.get("layer") != "policy":
-                issues.append({"rule_id": "R-004", "message": "Procedure must be under a policy", "node_id": nid, "severity": "error"})
+                issues.append(
+                    {
+                        "rule_id": "R-004",
+                        "message": "Procedure must be under a policy",
+                        "node_id": nid,
+                        "severity": "error",
+                    }
+                )
 
         # R-006 — KPI must not be directly under policy
         if layer == "kpi" and parent_id is not None:
             parent = id_map.get(parent_id)
             if parent and parent.get("layer") == "policy":
-                issues.append({"rule_id": "R-006", "message": "KPI must not be directly under policy", "node_id": nid, "severity": "error"})
+                issues.append(
+                    {
+                        "rule_id": "R-006",
+                        "message": "KPI must not be directly under policy",
+                        "node_id": nid,
+                        "severity": "error",
+                    }
+                )
 
         # R-007 — KPI must have a parent
         if layer == "kpi" and (parent_id is None or parent_id not in id_map):
-            issues.append({"rule_id": "R-007", "message": "KPI must have a parent process", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-007",
+                    "message": "KPI must have a parent process",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
 
         # R-010 — title must not be empty
         if not title or not title.strip():
-            issues.append({"rule_id": "R-010", "message": "Node title must not be empty", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-010",
+                    "message": "Node title must not be empty",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
 
         # R-011 — procedure under anchored policy should have refs (warning)
         if layer == "procedure" and parent_id is not None:
             parent = id_map.get(parent_id)
             if parent and parent.get("framework_refs") and not node.get("framework_refs"):
-                issues.append({"rule_id": "R-011", "message": "Procedure under anchored policy should have framework_refs", "node_id": nid, "severity": "warning"})
+                issues.append(
+                    {
+                        "rule_id": "R-011",
+                        "message": "Procedure under anchored policy should have framework_refs",
+                        "node_id": nid,
+                        "severity": "warning",
+                    }
+                )
 
         # R-015 — published node must have version >= 1.0
         if status == "published" and version:
             try:
                 major = int(version.split(".")[0])
                 if major < 1:
-                    issues.append({"rule_id": "R-015", "message": "Published node must have version >= 1.0", "node_id": nid, "severity": "error"})
+                    issues.append(
+                        {
+                            "rule_id": "R-015",
+                            "message": "Published node must have version >= 1.0",
+                            "node_id": nid,
+                            "severity": "error",
+                        }
+                    )
             except (ValueError, IndexError):
                 pass
 
@@ -166,7 +226,14 @@ def _python_validate(graph: list[dict]) -> dict[str, Any]:
     visited: set[str] = set()
     for nid in id_map:
         if has_cycle(nid, visited, set()):
-            issues.append({"rule_id": "R-020", "message": f"Cycle detected at node {nid!r}", "node_id": nid, "severity": "error"})
+            issues.append(
+                {
+                    "rule_id": "R-020",
+                    "message": f"Cycle detected at node {nid!r}",
+                    "node_id": nid,
+                    "severity": "error",
+                }
+            )
             break
 
     return {

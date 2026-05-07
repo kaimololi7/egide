@@ -15,22 +15,18 @@ Expected: 10/10 pass (pure structural check, no LLM needed).
 
 from __future__ import annotations
 
+import json
+import os
 import pathlib
 import subprocess
-import json
-import sys
 import tempfile
-import os
 
 import pytest
 import yaml
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 FIXTURES_PATH = (
-    pathlib.Path(__file__).parent.parent
-    / "fixtures"
-    / "generation"
-    / "gen_fixtures.yaml"
+    pathlib.Path(__file__).parent.parent / "fixtures" / "generation" / "gen_fixtures.yaml"
 )
 
 # Built-in intent IR (mirrors Go controls, used when compiler is not running)
@@ -114,8 +110,8 @@ def compile_intent_http(intent_id: str) -> dict | None:
     """
     Calls the compiler HTTP API if it is running on port 8003.
     """
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     compiler_url = os.environ.get("COMPILER_URL", "http://localhost:8003")
     body = json.dumps({"intent": {"id": intent_id}, "target": "rego"}).encode()

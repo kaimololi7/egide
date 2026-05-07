@@ -51,7 +51,7 @@ DEFAULT_MODELS = {
 # Common prompt skeleton for the drafting comparison.
 SYSTEM = (
     "You are an ISO 27001 / NIS2 policy drafter. Output ONLY valid JSON "
-    "matching {\"title\":str,\"sections\":[{\"heading\":str,\"body\":str}]}."
+    'matching {"title":str,"sections":[{"heading":str,"body":str}]}.'
     " Do NOT add commentary."
 )
 
@@ -86,9 +86,7 @@ def load_cases(path: pathlib.Path, limit: int) -> list[dict[str, Any]]:
             {
                 "id": f"synthetic-{i:02d}",
                 "anchor": "ISO27001:2022 A.5.10",
-                "user_prompt": (
-                    "Draft a short policy on acceptable use of information assets."
-                ),
+                "user_prompt": ("Draft a short policy on acceptable use of information assets."),
             }
             for i in range(min(limit, 5))
         ]
@@ -202,15 +200,14 @@ async def run_matrix(
     sem = asyncio.Semaphore(concurrency)
 
     async with httpx.AsyncClient() as client:
+
         async def bound(case: dict[str, Any], provider: str) -> None:
             model = DEFAULT_MODELS.get(provider, "default")
             async with sem:
                 r = await call_one(client, api_url, headers, case, provider, model)
                 results.append(r)
 
-        tasks = [
-            bound(case, provider) for case in cases for provider in providers
-        ]
+        tasks = [bound(case, provider) for case in cases for provider in providers]
         await asyncio.gather(*tasks)
     return results
 
@@ -232,7 +229,9 @@ def summarize(results: list[CaseResult]) -> dict[str, dict[str, Any]]:
             "json_valid_rate": round(len(json_ok) / max(len(rows), 1), 4),
             "p50_latency_ms": int(statistics.median(latencies)),
             "p95_latency_ms": int(
-                statistics.quantiles(latencies, n=20)[18] if len(latencies) >= 20 else max(latencies)
+                statistics.quantiles(latencies, n=20)[18]
+                if len(latencies) >= 20
+                else max(latencies)
             ),
             "total_micro_usd": sum(costs),
             "avg_section_count": round(
@@ -308,11 +307,9 @@ def main(argv: list[str] | None = None) -> int:
 
     providers = [p.strip() for p in args.providers.split(",") if p.strip()]
     cases = load_cases(pathlib.Path(args.fixtures), args.max_cases)
-    print(f"running {len(cases)} cases × {len(providers)} providers")
+    print(f"running {len(cases)} cases x {len(providers)} providers")
 
-    results = asyncio.run(
-        run_matrix(api_url, token, tenant, cases, providers, args.concurrency)
-    )
+    results = asyncio.run(run_matrix(api_url, token, tenant, cases, providers, args.concurrency))
     summary = summarize(results)
     json_path, md_path = write_report(pathlib.Path(args.out), len(cases), summary, results)
     print(f"wrote {md_path}")
