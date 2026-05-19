@@ -1,3 +1,0 @@
-{{- if .Values.web.enabled -}}
-{{- include "egide.componentDeployment" (dict "name" "web" "values" .Values.web "root" .) }}
-{{- end }}
