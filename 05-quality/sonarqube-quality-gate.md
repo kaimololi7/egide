@@ -1,84 +1,135 @@
-# Quality Gate — SonarQube (ou SonarCloud)
+# SonarCloud Quality Gate — Égide v0.2
 
-> Bloque le merge si non-respecté. Pas de "on verra plus tard".
+> Quality Gate sur **SonarCloud** (gratuit pour OSS sur GitHub).
+> Aucune PR ne merge si le gate est rouge sur le **new code**.
+> Date : 2026-05-19.
 
-## Configuration de la Quality Gate (conditions sur **New Code**)
+## Choix d'outil
 
-| Métrique | Opérateur | Seuil | Justification |
+| Option | Décision |
+|---|---|
+| SonarQube self-hosted | ❌ trop lourd à opérer Y1 (Postgres + Java + ressources) |
+| **SonarCloud** | ✅ choisi — gratuit OSS, intégration GitHub native, OIDC |
+| Codacy | ❌ payant après 5 contributors |
+| CodeClimate | ❌ moins riche sur langages multiples |
+
+## Quality Gate « Égide v0.2 » (custom sur **New Code**)
+
+| Métrique | Opérateur | Seuil | Échec si |
 |---|---|---|---|
-| New Coverage | ≥ | **80%** | Garantit que tout nouveau code est testé |
-| New Duplicated Lines (%) | ≤ | **3%** | Évite copier-coller silencieux |
-| Maintainability Rating on New Code | = | **A** | Pas de dette technique nouvelle |
-| Reliability Rating on New Code | = | **A** | Pas de bug introduit |
-| Security Rating on New Code | = | **A** | Pas de vulnérabilité introduite |
-| Security Hotspots Reviewed | = | **100%** | Tous review-és (acquittés ou corrigés) |
-| New Security Hotspots Reviewed (%) | ≥ | **100%** | Idem pour nouveaux |
-| New Bugs | = | **0** | |
-| New Vulnerabilities | = | **0** | |
+| **New Coverage** | ≥ | **80 %** | &lt; 80 % |
+| **New Duplicated Lines (%)** | ≤ | **3 %** | ≥ 3 % |
+| **Maintainability Rating on New Code** | = | **A** | &lt; A |
+| **Reliability Rating on New Code** | = | **A** | &lt; A (bug nouveau) |
+| **Security Rating on New Code** | = | **A** | &lt; A (vulnérabilité nouvelle) |
+| **Security Hotspots Reviewed** | = | **100 %** | non reviewed |
+| **New Bugs** | = | **0** | ≥ 1 |
+| **New Vulnerabilities** | = | **0** | ≥ 1 |
+| **Code smells per kLOC nouveau** | &lt; | 10 | ≥ 10 |
+| **Technical debt ratio** | &lt; | 5 % | ≥ 5 % |
 
-## Intégration CI
+## Métriques annexes (tracked, non bloquantes)
 
-### GitHub Actions (exemple)
+- **Overall coverage** : trend up
+- **Cognitive complexity moyenne par fonction** : &lt; 15
+- **Tests** : ≥ 1 par story Must
+- **Comment density** : 5-30 %
 
-```yaml
-name: SonarQube
-on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+## Hotspots de sécurité — review obligatoire
 
-jobs:
-  sonar:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # Sonar a besoin de l'historique complet
+Toute classification SonarCloud « security hotspot » doit être **reviewée par le fondateur** dans la PR :
 
-      - name: Setup
-        uses: actions/setup-node@v4
-        with: { node-version: '20', cache: 'npm' }
+| Statut | Quand |
+|---|---|
+| **Safe** | analysé, pas de risque réel (faux positif) |
+| **Fixed** | code modifié pour mitigation |
+| **Acknowledged** | risque accepté avec justification écrite (ADR si > Medium) |
 
-      - run: npm ci
-      - run: npm test -- --coverage
+## Configuration
 
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v3
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-      - name: Quality Gate Check
-        uses: SonarSource/sonarqube-quality-gate-action@v1
-        timeout-minutes: 5
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-```
-
-### `sonar-project.properties`
+### `sonar-project.properties` à la racine
 
 ```properties
-sonar.projectKey=mon-projet
-sonar.organization=mon-org
-sonar.sources=src
-sonar.tests=tests
-sonar.exclusions=**/*.test.ts,**/*.spec.ts,**/node_modules/**,**/dist/**,**/coverage/**
+sonar.projectKey=egide-io_egide
+sonar.organization=egide-io
+
+# Sources (exclure tests, fixtures, archives, prototypes)
+sonar.sources=apps,services,agents,packages,edge
+sonar.tests=apps/**/__tests__,services/**/*_test.go,agents/**/tests,packages/**/__tests__
+sonar.exclusions=**/node_modules/**,**/dist/**,**/.next/**,**/__pycache__/**,**/testdata/**,**/__fixtures__/**,**/*.generated.*,prototypes/**
+
+# Coverage reports
 sonar.javascript.lcov.reportPaths=coverage/lcov.info
+sonar.go.coverage.reportPaths=coverage.out
 sonar.python.coverage.reportPaths=coverage.xml
+
+# Qualité
 sonar.qualitygate.wait=true
+
+# Langage
+sonar.python.version=3.13
+sonar.go.gobin=$(go env GOPATH)/bin
 ```
 
-## Règles complémentaires (à activer dans Sonar)
+### Job CI SonarCloud
 
-- Activer le **Sonar way** ruleset
-- Ajouter les règles spécifiques au framework (React, FastAPI, etc.)
-- Activer **OWASP Top 10** et **CWE Top 25** dans les profils de qualité
-- Tag custom : `security`, `performance`, `convention`
+```yaml
+# .github/workflows/ci.yml (extract)
+sonarcloud:
+  name: SonarCloud Quality Gate
+  runs-on: ubuntu-latest
+  needs: [test-ts, test-go, test-python]
+  steps:
+    - uses: actions/checkout@v4
+      with: { fetch-depth: 0 }  # nécessaire pour blame
+    - name: Download coverage artifacts
+      uses: actions/download-artifact@v4
+    - name: SonarCloud Scan
+      uses: SonarSource/sonarcloud-github-action@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    - name: Quality Gate Check
+      uses: SonarSource/sonarqube-quality-gate-action@v1
+      timeout-minutes: 5
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+```
 
-## Protection de branche
+## Règles complémentaires (activées dans Sonar UI)
 
-- `main` : require status check `SonarQube` ✅ avant merge
-- `main` : require ≥ 1 reviewer
-- `main` : require linear history (rebase only)
-- `main` : require signed commits si possible
+- **Sonar Way** ruleset activé
+- Règles framework : React, Next.js, Hono, Drizzle, FastAPI, Echo Go
+- **OWASP Top 10** + **CWE Top 25** activés dans les profils de qualité
+- Tags custom : `security` · `performance` · `convention` · `egide-llm` · `egide-tenant`
+
+## Workflow PR
+
+1. Push commit sur la PR → CI lance tests + coverage
+2. SonarCloud analyse le **new code** uniquement
+3. Quality Gate ✅ : badge vert sur la PR
+4. Quality Gate ❌ : badge rouge + commentaire auto détaillant les violations
+5. Le développeur fixe → relance auto
+6. Aucune exception bypass — merge bloquée par branch protection
+
+## Exceptions / dette acceptée
+
+Toute exception passe par une **ADR** dans `02-architecture/adr/` :
+- Règle SonarCloud désactivée
+- Justification métier
+- Plan de remédiation
+- Date de revue
+
+Exemple acceptable : « S6019 désactivée sur `prototypes/landing-v2/legacy-archive.ts` — archive read-only restaurée pour référence design ».
+
+## Onboarding équipe (Y2+)
+
+- Compte SonarCloud individuel · pas de comptes partagés
+- Lecture obligatoire des rapports avant code review
+- Présentation des règles internes Égide en 1 h d'onboarding
+
+## Évolution post-v0.2
+
+- v0.3 : ajout mutation score (Stryker TS + go-mutesting) gate &gt; 75 %
+- v0.4 : ajout penetration testing automatique (Garak + ZAP fullscan)
+- v0.5 : passage SonarQube self-hosted si SonarCloud OSS plan limitatif
