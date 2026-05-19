@@ -8,10 +8,11 @@
 
 > **« Livrer 18 clients payants Sérénité d'ici M12 sur le segment TPE/PME française 1-100 personnes, avec une marge brute Y3 ≥ 70 %, sans logiciel payant revendu et avec un SOC humain à Paris. »**
 
-## Vue d'ensemble — 5 epics, 18 stories rédigées
+## Vue d'ensemble — 6 epics, 22 stories rédigées
 
 | Epic | Objectif business | Métrique d'impact |
 |---|---|---|
+| **E0 — Pré-audit + questionnaire structuré** | 55 questions structurées avant visio audit | Taux complétion &gt; 70 % · temps médian ≤ 22 min |
 | **E1 — Acquisition + audit gratuit** | Convertir visiteur → audit → client | 3 audits/mois M3 → 1+ payant M3 → 18 clients M12 |
 | **E2 — Onboarding + déploiement 48 h** | Tenir la promesse 48 h | Temps déploiement médian &lt; 48 h sur 3 pilotes |
 | **E3 — Dashboard dirigeant + rapports** | Marc voit tout en 2 min | 90 % dirigeants se connectent ≥ 1/semaine M6 |
@@ -22,7 +23,10 @@
 
 | Rang | ID | Titre | Epic | Type | Size | WSJF | DoR | Sécu |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 1.1 | Réserver audit gratuit &lt; 2 min via Cal.com | E1 | Story | S | 12.5 | ✅ | A05 · a11y |
+| 1 | **0.1** | Remplir questionnaire pré-audit 55Q en ≤ 20 min (wizard 7 sections + magic link + save partial) | **E0** | Story | **XL split** | **13.5** | ✅ | A01·A02·A03·A09 |
+| 2 | **0.2** | Score cyber 0-100 + 3 recommandations livrés post-questionnaire | **E0** | Story | **M** | **13.0** | ✅ | A09 · LLM N/A (déterministe) |
+| 3 | **0.3** | Devis personnalisé généré auto depuis le questionnaire | **E0** | Story | **M** | **12.8** | ✅ | RLS |
+| 4 | 1.1 | Réserver audit gratuit &lt; 2 min via Cal.com | E1 | Story | S | 12.5 | ✅ | A05 · a11y |
 | 2 | 1.2 | FAQ 8 questions dépliables sans JS | E1 | Story | XS | 11.0 | ✅ | a11y |
 | 3 | 2.2 | Matchmaker propose pack + stack (Go) | E2 | Story | L | 10.5 | ✅ | RLS |
 | 4 | 2.3a | NATS topic + signature Ed25519 payload | E2 | Story | S | 10.0 | ✅ | T-007 |
@@ -94,6 +98,25 @@ Définis explicitement dans `00-discovery/user-stories.md` § « Won't v0.2 ».
 - **5.1b** — Connecteur Wazuh → NATS → normalizer (M, 3 j)
 - **5.1c** — Console SOC TS list + filter (M, 3 j)
 - **5.1d** — Ingestion ClickHouse + dedup 1 h (M, 3 j)
+
+### Story 0.1 (Questionnaire wizard) — split en 4
+
+- **0.1a** — Schema PG `survey_responses` + RLS + magic link Better-Auth (S, 2 j)
+- **0.1b** — Wizard frontend Next.js — sections 1-3 (entité · stack · infra) avec validation Zod (M, 3 j)
+- **0.1c** — Wizard sections 4-7 (apps · sécu · RH · prefs) (M, 3 j)
+- **0.1d** — Save partial + reprise via magic link + analytics complétion (S, 2 j)
+
+### Story 0.4 (OAuth intégrations) — split en N (1 par vendor, post-Sprint 3)
+
+- **0.4-m365** — OAuth Microsoft 365 + 4 scopes minimaux + audit log (L, Sprint 4)
+- **0.4-google** — OAuth Google Workspace + domain-wide delegation (L, Sprint 4)
+- **0.4-proxmox** — API Token Proxmox + IP allowlist + agent VM (M, Sprint 5)
+- **0.4-synology** — App password Synology + audit + backup status (M, Sprint 5)
+- **0.4-aws** — STS AssumeRole + ExternalId + CloudFormation template (L, Sprint 7)
+- **0.4-azure** — Service Principal + admin consent + Defender ingestion (L, Sprint 7)
+- **0.4-gcp** — Service Account JSON + Security Command Center (M, Sprint 8)
+- **0.4-firewall** — pfSense/OPNSense/Stormshield/Fortinet/Sophos (L, Sprint 8-9)
+- **0.4-finance** — Sage/Cegid/Pennylane OAuth (M, Sprint 10+)
 
 ## Règles backlog
 

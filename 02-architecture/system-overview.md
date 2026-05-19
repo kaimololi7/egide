@@ -41,6 +41,8 @@ Quels sont les gros blocs déployables ?
 | Container | Techno | Responsabilité | Stocke quoi ? |
 |---|---|---|---|
 | **landing-web** | Next.js 15 static export | Marketing public (`egide.fr`) | rien (statique S3+CDN) |
+| **survey-web** | Next.js 15 SSR | Wizard questionnaire 7 sections (`egide.fr/audit-gratuit`) | rien (BFF appelle survey-api) |
+| **survey-api** | Bun + tRPC (sous-domaine de api-gateway) | Save partial + scoring + génération devis | `survey_responses` PG (RLS par session) |
 | **dashboard-web** | Next.js 15 SSR + Server Actions | UI dirigeant (`app.egide.fr`) | rien (BFF appelle api) |
 | **portal-web** | Next.js 15 SSR | UI salarié (`portal.egide.fr`) | rien |
 | **api-gateway** | Bun + Hono + tRPC + Better-Auth | Auth, rate-limit, routing, 9 bounded contexts | sessions Redis |
@@ -170,6 +172,8 @@ Sous-traitants à lister formellement dans `09-ops/subprocessors.md` au Sprint 0
 - **ADR-0004** — LLM router : Mistral La Plateforme + Ollama (sovereign-only en prod) — _Accepté_
 - **ADR-0005** — OSS-first : 0 logiciel payant revendu en v0.2 — _Accepté_
 - **ADR-0006** — SOC humain Paris 13/7 → 24/7 (M10) — _Accepté_
+- **ADR-0007** — Questionnaire d'onboarding pré-audit (wizard 7 sections, 55 questions) — _Accepté_
+- **ADR-0008** — Catalogue d'intégrations clients (OAuth M365/Google + IAM AWS/Azure/GCP + API Proxmox/NAS/Firewall) — _Accepté_
 
 ## Liens
 

@@ -117,6 +117,8 @@ Chaque hypothèse = une expérience à designer en Sprint 0/1.
 | **H6** | Le dossier cyber-assurance auto-généré (Hiscox / AXA / Generali) est accepté tel quel par les assureurs, sans modifications. | Promesse cassée, friction commerciale. | Faire valider 2 dossiers types par des courtiers Paris en Sprint 0. | **À valider Sprint 0** |
 | **H7** | Le SOC FR à 13/7 (et non 24/7) est acceptable en v0.2 pour les premiers clients. | Refus des clients sécurité-sensibles. | Tester la promesse à l'audit ; si > 30 % de refus, prioriser 24/7. | **À valider Sprint 2-3** |
 | **H8** | Le ratio CAC / LTV (cycle vente 3-8 semaines × ARPU 8 K€/an × LTV 36 mois) reste sain (LTV/CAC > 10). | Pas de marge pour scale commercial. | Mesurer le cycle de vente moyen et le coût d'acquisition sur les 5 premiers clients. | **À valider Sprint 5+** |
+| **H9** | Un dirigeant TPE accepte de passer 20 min sur un questionnaire pré-audit en ligne (55 questions 7 sections) avant la visio gratuite. | Si taux complétion &lt; 50 %, le matchmaker manque d'input · le devis est imprécis · l'audit visio devient une collecte plutôt qu'une validation. | Mesurer le taux complétion sur les 20 premiers visiteurs ayant cliqué « audit gratuit ». A/B test version courte 30 questions si &lt; 50 %. | **À valider Sprint 1-2** |
+| **H10** | Les workflows OAuth post-signature (M365 · Google · Proxmox · AWS) déclenchent &lt; 20 % de friction (refus client ou blocage IT interne). | Si &gt; 30 % de refus, le supervision est partielle, marge Sérénité écrase, on doit fournir mode dégradé. | Mesurer le taux d'acceptation OAuth sur les 5 premiers clients post-signature. | **À valider Sprint 4-6** |
 
 ## Prochaines étapes Discovery
 

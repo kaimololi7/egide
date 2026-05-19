@@ -14,6 +14,96 @@
 
 ---
 
+## Epic 0 — Pré-audit &amp; questionnaire structuré
+
+**Objectif business** : récolter 55 informations structurées avant la visio audit gratuit · alimenter matchmaker + EBIOS + devis + dossier cyber-assurance + score cyber baseline.
+**Métrique d'impact** : taux complétion questionnaire &gt; 70 % · temps médian ≤ 22 min · taux conversion wizard → audit visio &gt; 60 %.
+
+### Story 0.1 — Remplir le questionnaire pré-audit en ≤ 20 min
+
+**En tant que** M (dirigeant TPE)
+**Je veux** remplir un questionnaire 7 sections sur ma stack et ma maturité cyber actuelle en moins de 20 minutes
+**Afin de** recevoir un audit personnalisé sans avoir à répondre 55 fois aux mêmes questions en visio
+
+**Critères d'acceptation**
+- **Given** un visiteur clique « Audit gratuit » sur la landing **When** il saisit son e-mail **Then** un magic link 7 j est envoyé et le wizard s'ouvre à la section 1/7
+- **Given** M complète une section **When** il valide **Then** progress bar passe à la section suivante · save auto en fond
+- **Given** M quitte au milieu **When** il revient via le lien e-mail **Then** il reprend exactement où il s'est arrêté
+- **Given** M tente de valider une section avec champ obligatoire vide **When** il clique « suivant » **Then** un message d'erreur explique quel champ manque
+- **Given** M finit la section 7/7 **When** il clique « envoyer » **Then** le score cyber + 3 recommandations s'affichent + CTA « réserver visio Cal.com »
+
+**Critères de sécurité associés**
+- **A01** : magic link à usage unique 7 j · regen impossible après usage
+- **A02** : token signé Ed25519 · stocké hashé serveur
+- **A03** : tous les champs Zod-validés serveur (autoritaire)
+- **A09** : audit log dans `survey_responses` (start · save · submit · timestamps)
+
+**NFR liés**
+- Perf : section change p95 &lt; 500 ms · save auto &lt; 1 s
+- A11y : navigable clavier, contraste AA, screen-reader · mobile-first 375 px
+- Observability : event `survey_started` · `survey_section_completed_N` · `survey_submitted`
+
+**Estimation** : XL (wizard 7 sections + magic link + save partial)
+**Priorité** : **Must** Sprint 1+2 (à split en 0.1a wizard core · 0.1b magic link · 0.1c save partial · 0.1d UI sections 1-7)
+
+---
+
+### Story 0.2 — Score cyber initial 0-100 livré post-questionnaire
+
+**En tant que** M (dirigeant TPE)
+**Je veux** voir mon score cyber actuel sur 100 + 3 recommandations top
+**Afin de** comprendre concrètement où je me situe et ce qu'Égide va améliorer
+
+**Critères d'acceptation**
+- **Given** M envoie son questionnaire complet **When** la sectiongating valide **Then** un score 0-100 calculé par 13 critères pondérés s'affiche (cf. `00-discovery/onboarding-questionnaire.md` § calcul)
+- **Given** score &lt; 30 **Then** affichage « rouge · urgence » + message dédié
+- **Given** score 30-60 **Then** affichage « orange · mature partielle »
+- **Given** score &gt; 60 **Then** affichage « vert · déjà bien équipé · Égide vous mettra à 95+ »
+- **Given** un score est calculé **Then** les 3 critères les plus faibles ressortent en recommandations prioritaires
+
+**Estimation** : M (calcul déterministe + UI résultat)
+**Priorité** : **Must** Sprint 1+2
+
+---
+
+### Story 0.3 — Devis personnalisé généré auto
+
+**En tant que** M (dirigeant TPE)
+**Je veux** voir un devis chiffré (postes × prix + add-ons + SLA + intégrations) à la fin du questionnaire
+**Afin de** savoir combien Égide coûte exactement pour mon profil sans attendre un commercial
+
+**Critères d'acceptation**
+- **Given** le score + profil est calculé **When** la page « résultat » s'ouvre **Then** un devis estimé s'affiche : tier recommandé (Essentiel / Sérénité) · prix mensuel (postes × tarif) · add-ons recommandés · SLA proposé
+- **Given** M veut détailler **When** il clique « voir le détail » **Then** la décomposition complète (33 services activés / 33 totaux selon tier) s'affiche
+- **Given** M est OK **When** il clique « réserver audit visio pour signer » **Then** Cal.com s'ouvre avec son créneau dans 5 j max
+
+**Estimation** : M (algorithme `recommended_tier` + UI devis)
+**Priorité** : **Must** Sprint 1+2
+
+---
+
+### Story 0.4 — Workflow OAuth post-signature pour intégrations
+
+**En tant que** M (dirigeant TPE post-signature)
+**Je veux** connecter mes outils existants (M365 · Google · Proxmox · AWS) en 1 clic chacun
+**Afin de** ne pas avoir à donner mes mots de passe admin à Égide
+
+**Critères d'acceptation**
+- **Given** M est connecté à app.egide.fr/integrations **When** il voit la liste **Then** chaque intégration recommandée par le matchmaker apparaît avec bouton « Connecter »
+- **Given** M clique « Connecter Microsoft 365 » **When** il est redirigé vers login.microsoftonline.com **Then** Microsoft demande son admin consent pour les 4 scopes minimaux Égide
+- **Given** M consent **When** le token revient **Then** Égide test la connection (1 appel Graph API) · statut passe à `connected` · audit log écrit
+- **Given** M veut révoquer **When** il clique « Déconnecter » **Then** le token est révoqué côté Microsoft + supprimé Égide Secret Manager · audit log écrit
+
+**Critères de sécurité associés**
+- **A02 · A07** : OAuth 2.0 + PKCE obligatoire · refresh-token rotation 90 j
+- **A09** : audit log immutable ClickHouse `integrations_audit`
+- Scopes minimaux par intégration (cf. ADR 0008)
+
+**Estimation** : L (Sprint 4+ · 1 connecteur par sprint après)
+**Priorité** : Should Sprint 4 (post-pilote · OAuth M365 d'abord, puis Google, Proxmox, AWS)
+
+---
+
 ## Epic 1 — Acquisition &amp; audit gratuit
 
 **Objectif business** : convertir un visiteur landing en audit gratuit, puis en client payant Sérénité.

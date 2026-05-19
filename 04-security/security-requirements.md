@@ -103,6 +103,40 @@ Set-Cookie: egide_refresh=...; HttpOnly; Secure; SameSite=Strict; Path=/api/auth
 | **PCI-DSS** | ❌ Non (pas de paiement carte stocké — Stripe ou GoCardless externalisé) | N/A | — |
 | **SOC 2** | ❌ Non Y1-Y2 (pas obligatoire en France) · à reconsidérer si clients exigent | Reporté | Post-v0.5 |
 
+## Intégrations clients (OAuth + IAM + API) — cf. ADR 0008
+
+Pour chaque intégration vendor connectée par le dirigeant :
+
+- **OAuth 2.0 + PKCE** obligatoire (M365, Google, Sage, Cegid, Pennylane)
+- **Scopes minimaux** documentés par intégration (read-only par défaut · jamais `*` ou « admin »)
+- **Refresh-token rotation 90 jours** automatique
+- **AWS** : STS AssumeRole + ExternalId unique par tenant · CloudFormation template fourni
+- **GCP** : Service Account JSON chiffré AES-256 column-level en plus de Scaleway KMS
+- **Proxmox / NAS / Firewall** : API tokens + IP allowlist des serveurs Égide
+- **Stockage credentials** : **Scaleway Secret Manager** uniquement (jamais PG en clair)
+- **Révocation client-side** : bouton « Déconnecter » dans `app.egide.fr/integrations` → révocation côté vendor (best effort) + suppression token + audit log immutable
+- **Test de révocation trimestriel** : 1 tenant test révoque toutes ses intégrations, on vérifie qu'Égide ne peut plus accéder
+- **Audit log immutable** dans `integrations_audit` (ClickHouse) · rétention 7 ans · actions tracées (`oauth_started`, `consented`, `refused`, `connected`, `test_passed`, `revoked`, `revoked_by_egide`)
+- **GDPR Art. 17** : la révocation supprime aussi toutes les données collectées via cette intégration (sauf obligation de rétention légale)
+
+### Catalogue intégrations supportées v0.2
+
+11 intégrations prioritaires (cf. ADR 0008 pour scopes détaillés) :
+
+| Vendor | Mode | Sprint |
+|---|---|---|
+| Microsoft 365 | OAuth 2.0 + admin consent | 4 |
+| Google Workspace | OAuth 2.0 + domain-wide delegation | 4 |
+| Proxmox VE | API Token (PVEAuditor) + IP allowlist | 5 |
+| Synology DSM | App password ReadOnly | 5 |
+| QNAP QTS | API key Viewer | 6 |
+| AWS | STS AssumeRole + ExternalId | 7 |
+| Azure | Service Principal + admin consent | 7 |
+| GCP | Service Account JSON | 8 |
+| pfSense / OPNSense | API key + IP allowlist | 8 |
+| Stormshield / Fortinet / Sophos | API key vendor | 9 |
+| Sage / Cegid / Pennylane | OAuth vendor | 10+ |
+
 ## Standards techniques obligatoires
 
 - **TLS 1.3** partout · 1.2 minimum si externe imposé
