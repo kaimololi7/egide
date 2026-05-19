@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Egide-OS — Cryptographic compliance for SMB cyber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ─── Tokens (ADR 017) ─── */
+  :root {
+    --bg: #0B0E0D;
+    --surface: #131816;
+    --raised: #1B2220;
+    --border: #2A332F;
+    --border-strong: #3A453F;
+    --text: #E8EAE6;
+    --text-2: #95A19C;
+    --text-3: #5C6863;
+    --accent: #5FA889;
+    --accent-muted: #2C4F40;
+    --success: #5FA889;
+    --warning: #D4A65A;
+    --danger: #B85450;
+    --info: #6B8FAB;
+    --font-ui: "Inter Tight", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Monaco, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 9pt;
+    line-height: 1.42;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page { size: A4; margin: 0; }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 13mm 13mm 11mm 13mm;
+    page-break-after: always;
+    page-break-inside: avoid;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  .doc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5mm;
+    margin-bottom: 5mm;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-mark {
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--accent);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 11pt;
+    line-height: 1;
+  }
+  .brand-name { font-weight: 600; font-size: 13pt; letter-spacing: -0.01em; }
+  .brand-tagline {
+    color: var(--text-2);
+    font-size: 8.5pt;
+    margin-left: 6px;
+    padding-left: 9px;
+    border-left: 1px solid var(--border);
+  }
+  .doc-meta {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 7pt;
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  h1 {
+    font-size: 24pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-bottom: 4mm;
+  }
+  h2 {
+    font-size: 10pt;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3mm;
+    margin-top: 5mm;
+  }
+  h2:first-child { margin-top: 0; }
+  h3 {
+    font-size: 9pt;
+    font-weight: 600;
+    margin-bottom: 1.5mm;
+    color: var(--text);
+  }
+  p { color: var(--text); margin-bottom: 2mm; }
+  .lead {
+    font-size: 11pt;
+    color: var(--text-2);
+    line-height: 1.5;
+    max-width: 170mm;
+  }
+  .mono { font-family: var(--font-mono); }
+  code {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-size: 0.92em;
+  }
+  .muted { color: var(--text-2); }
+  .small { font-size: 8pt; }
+  .xsmall { font-size: 7.5pt; }
+
+  .grid { display: grid; gap: 4mm; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .grid-5 { grid-template-columns: repeat(5, 1fr); }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3.5mm 4mm;
+    background: var(--surface);
+  }
+  .card-tight { padding: 3mm 3.5mm; }
+  .card-accent {
+    border-color: var(--accent-muted);
+    background: linear-gradient(to bottom, rgba(95, 168, 137, 0.04), transparent);
+  }
+  .card-warn {
+    border-color: rgba(212, 166, 90, 0.4);
+    background: linear-gradient(to bottom, rgba(212, 166, 90, 0.04), transparent);
+  }
+  .card-kpi {
+    text-align: center;
+    padding: 3.5mm 2mm;
+  }
+  .card-kpi .value {
+    font-family: var(--font-mono);
+    font-size: 18pt;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+    display: block;
+    margin-bottom: 2mm;
+  }
+  .card-kpi .label {
+    font-size: 7pt;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  ul.clean { list-style: none; padding: 0; }
+  ul.clean li {
+    padding-left: 5mm;
+    position: relative;
+    margin-bottom: 1.3mm;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  ul.clean li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+  ul.numbered { list-style: none; counter-reset: step; padding: 0; }
+  ul.numbered li {
+    padding-left: 8mm;
+    position: relative;
+    margin-bottom: 1.5mm;
+    counter-increment: step;
+  }
+  ul.numbered li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.95em;
+  }
+
+  .chip {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 7pt;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    margin-right: 3px;
+    margin-bottom: 2px;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .chip-built { color: var(--accent); border-color: var(--accent); background: rgba(95,168,137,0.08); }
+  .chip-int { color: var(--info); border-color: var(--info); }
+  .chip-soon { color: var(--warning); border-color: var(--warning); }
+  .chip-partner { color: var(--text-3); border-color: var(--text-3); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  th, td {
+    padding: 4px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th {
+    color: var(--text-2);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 6.5pt;
+    letter-spacing: 0.06em;
+    background: var(--surface);
+  }
+  tr:last-child td { border-bottom: none; }
+  td.mono-cell { font-family: var(--font-mono); }
+  td.accent { color: var(--accent); font-weight: 500; }
+  td.win { color: var(--success); }
+  td.lose { color: var(--danger); }
+  td.mid { color: var(--warning); }
+  td.dim { color: var(--text-3); }
+
+  .doc-footer {
+    margin-top: auto;
+    padding-top: 4mm;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 6.5pt;
+    letter-spacing: 0.04em;
+  }
+  .page-num::before { content: "PG. "; }
+
+  .pull {
+    border-left: 2px solid var(--accent);
+    padding: 1mm 0 1mm 5mm;
+    color: var(--text-2);
+    font-style: italic;
+    font-size: 9.5pt;
+    margin: 3mm 0;
+  }
+
+  .caption {
+    font-family: var(--font-mono);
+    font-size: 6.5pt;
+    color: var(--text-3);
+    text-align: center;
+    margin-top: 1mm;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  svg text { font-family: var(--font-mono); }
+  .svg-wrap { display: flex; justify-content: center; align-items: center; }
+
+  .twocol {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 7mm;
+    align-items: start;
+  }
+
+  .feature-row {
+    display: grid;
+    grid-template-columns: 35mm 1fr 18mm;
+    gap: 4mm;
+    align-items: center;
+    padding: 3mm 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .feature-row:last-child { border-bottom: none; }
+  .feature-label {
+    font-family: var(--font-mono);
+    font-size: 7.5pt;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+  .feature-status {
+    font-family: var(--font-mono);
+    font-size: 7pt;
+    text-align: right;
+    color: var(--text-2);
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════ PAGE 1 — VISION ════════════════════════ -->
+<section class="page page-1">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Cryptographic compliance for SMB cyber</div>
+    </div>
+    <div class="doc-meta">
+      v0.1.0 · 2026-05-16<br />
+      egide.io · AGPL-3.0 open-core
+    </div>
+  </header>
+
+  <h1>From the boardroom PDF<br /><span class="muted">to the last server — </span><span style="color: var(--accent);">cryptographically proven.</span></h1>
+
+  <p class="lead">
+    Egide-OS is the only sovereign open-core platform that compiles a
+    signed governance directive into Rego, Ansible, and CIS audit rules
+    enforced on real production hosts — and ships a cryptographically
+    signed OSCAL audit-pack that lets an auditor close in 30 minutes
+    instead of 5 days. Built for the French MSP serving 30+ SMB clients.
+  </p>
+
+  <div class="grid grid-3" style="margin-top: 6mm;">
+    <div class="card card-warn">
+      <h3 style="color: var(--warning);">What MSPs juggle today</h3>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>Cyberwatch for vulns</li>
+        <li>Cynomi for compliance</li>
+        <li>Mailinblack for mail</li>
+        <li>Bitwarden for mdp</li>
+        <li>Acronis for backup</li>
+        <li>= 5+ tools, 5 invoices, zero coherence between policy and reality</li>
+      </ul>
+    </div>
+    <div class="card card-warn">
+      <h3 style="color: var(--warning);">What Vanta / Drata won't do</h3>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>Sovereign FR / air-gap</li>
+        <li>Open-source auditable</li>
+        <li>Executable cascade (policy → enforcement)</li>
+        <li>Cryptographic audit-pack (Ed25519 signed)</li>
+        <li>Multi-LLM with degraded mode</li>
+        <li>= polished PDF, no proof</li>
+      </ul>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color: var(--accent);">What Egide-OS delivers</h3>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>One MSP console for 30+ clients</li>
+        <li>Modular: built moats + integrated OSS</li>
+        <li>Executable cascade with crypto chain</li>
+        <li>OSCAL audit-pack signed Ed25519</li>
+        <li>Sovereign FR/EU, AGPL-3.0, air-gap</li>
+        <li>= proof, not theater</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 7mm;">The cascade — five layers, signed end-to-end</h2>
+
+  <div class="svg-wrap" style="flex: 1;">
+    <svg viewBox="0 0 720 230" width="100%" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="#5FA889" />
+        </marker>
+      </defs>
+      <g font-family="JetBrains Mono, monospace" font-size="9">
+        <g>
+          <rect x="20"  y="40" width="120" height="78" rx="6" fill="#131816" stroke="#4A7C59" stroke-width="1.5"/>
+          <text x="80"  y="32" text-anchor="middle" fill="#95A19C" font-size="7" letter-spacing="1">N1</text>
+          <text x="80"  y="68" text-anchor="middle" fill="#E8EAE6" font-size="11" font-weight="600">DIRECTIVE</text>
+          <text x="80"  y="86" text-anchor="middle" fill="#95A19C" font-size="7.5">Board · signed</text>
+          <text x="80"  y="100" text-anchor="middle" fill="#5C6863" font-size="7">"We commit to ISO 27001"</text>
+        </g>
+        <g>
+          <rect x="160" y="40" width="120" height="78" rx="6" fill="#131816" stroke="#5FA889" stroke-width="1.5"/>
+          <text x="220" y="32" text-anchor="middle" fill="#95A19C" font-size="7" letter-spacing="1">N2</text>
+          <text x="220" y="68" text-anchor="middle" fill="#E8EAE6" font-size="11" font-weight="600">POLICY</text>
+          <text x="220" y="86" text-anchor="middle" fill="#95A19C" font-size="7.5">Anchored · RACI</text>
+          <text x="220" y="100" text-anchor="middle" fill="#5C6863" font-size="7">Change Mgmt Policy</text>
+        </g>
+        <g>
+          <rect x="300" y="40" width="120" height="78" rx="6" fill="#131816" stroke="#5FA889" stroke-width="1.5"/>
+          <text x="360" y="32" text-anchor="middle" fill="#95A19C" font-size="7" letter-spacing="1">N3</text>
+          <text x="360" y="68" text-anchor="middle" fill="#E8EAE6" font-size="11" font-weight="600">PROCEDURE</text>
+          <text x="360" y="86" text-anchor="middle" fill="#95A19C" font-size="7.5">BPMN · actors</text>
+          <text x="360" y="100" text-anchor="middle" fill="#5C6863" font-size="7">RFC workflow</text>
+        </g>
+        <g>
+          <rect x="440" y="40" width="120" height="78" rx="6" fill="#131816" stroke="#5FA889" stroke-width="1.5"/>
+          <text x="500" y="32" text-anchor="middle" fill="#95A19C" font-size="7" letter-spacing="1">N4</text>
+          <text x="500" y="68" text-anchor="middle" fill="#E8EAE6" font-size="11" font-weight="600">PROCESS</text>
+          <text x="500" y="86" text-anchor="middle" fill="#95A19C" font-size="7.5">Executable</text>
+          <text x="500" y="100" text-anchor="middle" fill="#5C6863" font-size="7">.rego · .yml · .sh</text>
+        </g>
+        <g>
+          <rect x="580" y="40" width="120" height="78" rx="6" fill="#131816" stroke="#4A7C59" stroke-width="1.5"/>
+          <text x="640" y="32" text-anchor="middle" fill="#95A19C" font-size="7" letter-spacing="1">N5</text>
+          <text x="640" y="68" text-anchor="middle" fill="#E8EAE6" font-size="11" font-weight="600">KPI</text>
+          <text x="640" y="86" text-anchor="middle" fill="#95A19C" font-size="7.5">PDCA · drift</text>
+          <text x="640" y="100" text-anchor="middle" fill="#5C6863" font-size="7">MTTR · refusals</text>
+        </g>
+
+        <!-- Arrows -->
+        <line x1="140" y1="79" x2="160" y2="79" stroke="#5FA889" stroke-width="1.5" marker-end="url(#arr)" />
+        <line x1="280" y1="79" x2="300" y2="79" stroke="#5FA889" stroke-width="1.5" marker-end="url(#arr)" />
+        <line x1="420" y1="79" x2="440" y2="79" stroke="#5FA889" stroke-width="1.5" marker-end="url(#arr)" />
+        <line x1="560" y1="79" x2="580" y2="79" stroke="#5FA889" stroke-width="1.5" marker-end="url(#arr)" />
+
+        <!-- Enforcement layer -->
+        <line x1="20" y1="155" x2="700" y2="155" stroke="#2A332F" stroke-width="1" stroke-dasharray="2,3"/>
+        <text x="360" y="170" text-anchor="middle" fill="#5C6863" font-size="7.5" letter-spacing="2">ENFORCEMENT + AUDIT-PACK SIGNED</text>
+        <line x1="360" y1="124" x2="360" y2="153" stroke="#5FA889" stroke-width="1.5" marker-end="url(#arr)" />
+        <text x="375" y="142" fill="#5FA889" font-size="7" font-style="italic">compiles</text>
+
+        <g transform="translate(75,200)"><text x="0" y="0" fill="#95A19C" font-size="8" text-anchor="middle">OPA / Rego</text></g>
+        <g transform="translate(220,200)"><text x="0" y="0" fill="#95A19C" font-size="8" text-anchor="middle">Ansible</text></g>
+        <g transform="translate(360,200)"><text x="0" y="0" fill="#95A19C" font-size="8" text-anchor="middle">CIS Bench</text></g>
+        <g transform="translate(500,200)"><text x="0" y="0" fill="#95A19C" font-size="8" text-anchor="middle">Kyverno</text></g>
+        <g transform="translate(640,200)"><text x="0" y="0" fill="#5FA889" font-size="8" text-anchor="middle">OSCAL.json.sig</text></g>
+      </g>
+    </svg>
+  </div>
+  <div class="caption">Fig. 1 — Every node carries a normative anchor. Every artifact compiles. Every state hashes into the audit-pack.</div>
+
+  <div class="doc-footer">
+    <span>egide.io · sovereign open-core SMB cyber operating system · FR/EU first</span>
+    <span class="page-num">01 / 04</span>
+  </div>
+</section>
+
+<!-- ════════════════════════ PAGE 2 — FEATURES KILLER ════════════════════════ -->
+<section class="page page-2">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Killer features</div>
+    </div>
+    <div class="doc-meta">
+      10 capabilities · 4 shipped<br />
+      6 in build M9 → M18
+    </div>
+  </header>
+
+  <h2>What nobody else does — and what we ship</h2>
+
+  <p class="lead" style="margin-bottom: 5mm;">
+    14 competitor landings analyzed (Vanta, Drata, Sprinto, Cynomi,
+    Apptega, Mailinblack, Cyberwatch, Tehtris, HarfangLab, NinjaOne,
+    Datto…). Below: the ten capabilities none of them combine.
+  </p>
+
+  <div style="border: 1px solid var(--border); border-radius: 6px; padding: 2mm 5mm;">
+    <div class="feature-row">
+      <div class="feature-label">F1 · AUDIT-PACK</div>
+      <div class="small"><b>OSCAL Ed25519 signed audit-pack.</b> Auditor downloads <code>.json.sig</code>, verifies in CLI, closes in 30 min. <span class="muted">Vanta produces PDFs.</span></div>
+      <div class="feature-status" style="color: var(--accent);">SHIPPED 70%</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F2 · CASCADE</div>
+      <div class="small"><b>Executable cascade.</b> The signed PDF directive compiles to Rego / Ansible / CIS rules running on production hosts. Egide-only.</div>
+      <div class="feature-status" style="color: var(--accent);">SHIPPED</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F3 · MULTI-LLM</div>
+      <div class="small"><b>8 LLM providers + template-only mode.</b> Anthropic, Mistral, Scaleway, OVH, Ollama local. <span class="muted">Vanta = OpenAI only.</span></div>
+      <div class="feature-status" style="color: var(--accent);">SHIPPED</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F4 · EDGE AGENT</div>
+      <div class="small"><b>Posture + Ed25519 signed actions + approval-gated executor.</b> Linux-first. No remote action without an <code>approval_requests</code> trail.</div>
+      <div class="feature-status" style="color: var(--warning);">M9 · PHASE 1</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F5 · INSURANCE</div>
+      <div class="small"><b>Cyber-insurance pre-flight pack.</b> Hiscox/AXA/Allianz pre-reqs mapped, evidence assembled, signed bundle ready in 5 minutes.</div>
+      <div class="feature-status" style="color: var(--warning);">M12</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F6 · NIS2 WIZARD</div>
+      <div class="small"><b>15-question NIS2 wizard for SMB.</b> Sector + size + criticality → pre-filled pyramid + Article 21.2 checklist + 90-day plan.</div>
+      <div class="feature-status" style="color: var(--warning);">M12</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F7 · SANDBOX</div>
+      <div class="small"><b>Auditor sandbox via signed URL.</b> Read-only access to OSCAL pack + comments. No account, no password. Expires automatically.</div>
+      <div class="feature-status" style="color: var(--warning);">M10</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F8 · AUDIT REPLAY</div>
+      <div class="small"><b>Reconstruct compliance state at any past moment.</b> Hash-chained evidence + event-sourced pyramid versions. CNIL-grade legal proof.</div>
+      <div class="feature-status" style="color: var(--warning);">M15</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F9 · DIFF</div>
+      <div class="small"><b>Compliance Diff.</b> Visualize downstream impact of a policy change: which procedures, KPIs, compiled artifacts are affected. Egide-only.</div>
+      <div class="feature-status" style="color: var(--warning);">M11</div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-label">F10 · MIGRATION</div>
+      <div class="small"><b>One-click migration tool</b> from Vanta / Drata / Cynomi exports. Free gap-analysis report included. Door-opener for MSP prospects.</div>
+      <div class="feature-status" style="color: var(--warning);">M13</div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 6mm;">Coverage scorecard vs competitors</h2>
+
+  <table style="font-size: 8pt; margin-top: 1mm;">
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>Vanta</th>
+        <th>Drata</th>
+        <th>Cynomi</th>
+        <th>Apptega</th>
+        <th>Mailinblk</th>
+        <th>HarfangLab</th>
+        <th><b>Egide-OS</b></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Executable cascade</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">✓</td>
+      </tr>
+      <tr>
+        <td>OSCAL Ed25519 signed pack</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">✓</td>
+      </tr>
+      <tr>
+        <td>Air-gap supported</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">✓</td>
+      </tr>
+      <tr>
+        <td>Multi-LLM + degraded mode</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">8 + template</td>
+      </tr>
+      <tr>
+        <td>Open-core AGPL-3.0</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">✓</td>
+      </tr>
+      <tr>
+        <td>Sovereign FR/EU hosted</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="win">yes</td><td class="win">yes</td>
+        <td class="win mono-cell">✓</td>
+      </tr>
+      <tr>
+        <td>MSP-first multi-tenant</td>
+        <td class="mid">partial</td><td class="mid">partial</td><td class="win">yes</td><td class="win">yes</td><td class="mid">partial</td><td class="mid">partial</td>
+        <td class="win mono-cell">PG RLS native</td>
+      </tr>
+      <tr>
+        <td>Modular (10+ modules)</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="mid">4 modules</td><td class="lose">no</td>
+        <td class="win mono-cell">12-15 by M24</td>
+      </tr>
+      <tr>
+        <td>Edge agent + signed actions</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="mid">EDR only</td>
+        <td class="win mono-cell">Ed25519 + approval</td>
+      </tr>
+      <tr>
+        <td>Pricing transparent (no "contact us")</td>
+        <td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td><td class="lose">no</td>
+        <td class="win mono-cell">public</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="pull">
+    Egide-OS is the only stack that combines the four anchors — crypto
+    proof, executable cascade, open-core sovereign, MSP-first multi-tenant.
+    No competitor crosses three out of four.
+  </div>
+
+  <div class="doc-footer">
+    <span>Source: 14 competitor landing analyses on file in docs/gtm/landing/competitor-analysis.md</span>
+    <span class="page-num">02 / 04</span>
+  </div>
+</section>
+
+<!-- ════════════════════════ PAGE 3 — ARCHITECTURE + MARKET ════════════════════════ -->
+<section class="page page-3">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Architecture &amp; market</div>
+    </div>
+    <div class="doc-meta">
+      Platform + 20 modules<br />
+      ~70% built · M24 horizon
+    </div>
+  </header>
+
+  <h2>Architecture — three layers, modular by design</h2>
+
+  <div class="grid grid-3" style="margin-bottom: 4mm;">
+    <div class="card">
+      <h3 style="color: var(--accent);">Built by Egide</h3>
+      <p class="xsmall muted" style="margin: 1mm 0 2mm;">The moat. Coded, owned, sovereign.</p>
+      <div>
+        <span class="chip chip-built">Compliance MSP</span>
+        <span class="chip chip-built">Audit-pack OSCAL</span>
+        <span class="chip chip-built">Edge agent</span>
+        <span class="chip chip-built">Reverse-audit</span>
+        <span class="chip chip-built">Insurance pre-flight</span>
+        <span class="chip chip-built">NIS2 Wizard</span>
+        <span class="chip chip-built">DSAR automation</span>
+        <span class="chip chip-built">AI Act compliance</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--info);">Integrated OSS</h3>
+      <p class="xsmall muted" style="margin: 1mm 0 2mm;">Best-of-breed open-source. Packaged + supported.</p>
+      <div>
+        <span class="chip chip-int">Wazuh SIEM</span>
+        <span class="chip chip-int">Vaultwarden mdp</span>
+        <span class="chip chip-int">GLPI inventory</span>
+        <span class="chip chip-int">Headscale ZTNA</span>
+        <span class="chip chip-int">GoPhish awareness</span>
+        <span class="chip chip-int">MISP threat intel</span>
+        <span class="chip chip-int">CrowdSec WAF</span>
+        <span class="chip chip-int">Rspamd anti-phish</span>
+        <span class="chip chip-int">Restic backup</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--text-3);">Partner / Marketplace</h3>
+      <p class="xsmall muted" style="margin: 1mm 0 2mm;">Domain leaders. Resold via partnership.</p>
+      <div>
+        <span class="chip chip-partner">EDR · Bitdefender</span>
+        <span class="chip chip-partner">EDR · HarfangLab</span>
+        <span class="chip chip-partner">MDM mobile · partner</span>
+        <span class="chip chip-partner">Backup · Veeam</span>
+        <span class="chip chip-partner">OT · Stormshield</span>
+        <span class="chip chip-soon">Marketplace 3rd-party · M30+</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 6mm;">Market — bottom-up sizing</h2>
+
+  <div class="grid grid-4" style="margin-bottom: 4mm;">
+    <div class="card card-kpi">
+      <span class="value">159 K</span>
+      <span class="label">FR SMB 10-249 emp<br />[INSEE 2023]</span>
+    </div>
+    <div class="card card-kpi">
+      <span class="value">800-1500</span>
+      <span class="label">FR cyber MSP<br />5-50 employees</span>
+    </div>
+    <div class="card card-kpi">
+      <span class="value">~5 000</span>
+      <span class="label">FR SMB in NIS2<br />Annex II scope</span>
+    </div>
+    <div class="card card-kpi">
+      <span class="value">1.5-3 Md€</span>
+      <span class="label">FR SMB cyber<br />annual market</span>
+    </div>
+  </div>
+
+  <h2>Regulatory tailwinds 2026-2027</h2>
+
+  <div class="grid grid-3" style="margin-bottom: 5mm;">
+    <div class="card">
+      <h3 style="color: #2D5F8B;">NIS2 · Loi REIA</h3>
+      <p class="xsmall muted" style="margin-top: 1mm;">
+        FR transposition 2025-2026. Up to <b>10 M€ or 2 % of global revenue</b>.
+        ANSSI sector guides published 2026.
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--warning);">AI Act</h3>
+      <p class="xsmall muted" style="margin-top: 1mm;">
+        EU enforcement from <b>August 2026</b>. Up to <b>35 M€ or 7 % of global
+        revenue</b>. Every GenAI deployer in scope.
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--fw-iso27001, #4A7C59);">Cyber insurance</h3>
+      <p class="xsmall muted" style="margin-top: 1mm;">
+        Hiscox / AXA / Allianz now require <b>MFA + EDR + immutable backup
+        + training</b> as prerequisites for SMB policies.
+      </p>
+    </div>
+  </div>
+
+  <h2>The empty positioning quadrant</h2>
+
+  <div class="twocol">
+    <div class="svg-wrap">
+      <svg viewBox="0 0 360 220" width="100%" preserveAspectRatio="xMidYMid meet">
+        <g font-family="JetBrains Mono, monospace" font-size="8">
+          <line x1="40" y1="190" x2="345" y2="190" stroke="#3A453F" stroke-width="1"/>
+          <line x1="40" y1="20" x2="40" y2="190" stroke="#3A453F" stroke-width="1"/>
+          <text x="190" y="208" text-anchor="middle" fill="#95A19C" font-size="7.5" letter-spacing="1.5">SOVEREIGN · OPEN-CORE · AIR-GAP →</text>
+          <text x="22" y="105" text-anchor="middle" fill="#95A19C" font-size="7.5" letter-spacing="1.5" transform="rotate(-90 22 105)">MSP-FIRST + MODULAR →</text>
+
+          <rect x="190" y="20" width="155" height="100" fill="#2C4F40" opacity="0.08"/>
+          <text x="267" y="36" text-anchor="middle" fill="#5FA889" font-size="8.5" letter-spacing="1" font-weight="600">EMPTY · OPPORTUNITY</text>
+
+          <g><circle cx="150" cy="65" r="6" fill="#6B8FAB"/><text x="160" y="68" fill="#E8EAE6" font-size="8">Cynomi</text></g>
+          <g><circle cx="125" cy="90" r="5" fill="#6B8FAB"/><text x="135" y="93" fill="#E8EAE6" font-size="8">Apptega</text></g>
+          <g><circle cx="105" cy="135" r="6" fill="#B85450"/><text x="115" y="138" fill="#E8EAE6" font-size="8">Vanta</text></g>
+          <g><circle cx="130" cy="150" r="5" fill="#B85450"/><text x="140" y="153" fill="#E8EAE6" font-size="8">Drata</text></g>
+          <g><circle cx="80" cy="170" r="4" fill="#B85450"/><text x="90" y="173" fill="#E8EAE6" font-size="8">Sprinto</text></g>
+          <g><circle cx="180" cy="55" r="5" fill="#8B5A8B"/><text x="190" y="58" fill="#E8EAE6" font-size="8">Datto</text></g>
+          <g><circle cx="155" cy="115" r="5" fill="#8B5A8B"/><text x="165" y="118" fill="#E8EAE6" font-size="8">NinjaOne</text></g>
+          <g><circle cx="220" cy="130" r="6" fill="#D4A65A"/><text x="230" y="133" fill="#E8EAE6" font-size="8">Cyberwatch</text></g>
+          <g><circle cx="240" cy="155" r="5" fill="#D4A65A"/><text x="250" y="158" fill="#E8EAE6" font-size="8">Sealwell</text></g>
+          <g><circle cx="250" cy="105" r="5" fill="#D4A65A"/><text x="260" y="108" fill="#E8EAE6" font-size="8">Mailinblack</text></g>
+          <g><circle cx="270" cy="135" r="5" fill="#D4A65A"/><text x="280" y="138" fill="#E8EAE6" font-size="8">HarfangLab</text></g>
+
+          <g>
+            <circle cx="300" cy="55" r="10" fill="#5FA889"/>
+            <circle cx="300" cy="55" r="16" fill="none" stroke="#5FA889" stroke-width="1" opacity="0.5"/>
+            <text x="300" y="59" text-anchor="middle" fill="#0B0E0D" font-size="9" font-weight="700">É</text>
+            <text x="300" y="38" text-anchor="middle" fill="#5FA889" font-size="9" font-weight="600">Egide-OS</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div>
+      <h3 style="margin-top: 2mm;">No competitor occupies this quadrant</h3>
+      <p class="small">
+        US SaaS GRC (Vanta, Drata, Cynomi) is MSP-friendly but
+        non-sovereign, no air-gap, no open-core. FR sovereign (Cyberwatch,
+        Sealwell, HarfangLab, Mailinblack) is mid-market or single-product,
+        not MSP-first modular.
+      </p>
+      <p class="small" style="margin-top: 2mm;">
+        Egide-OS owns the top-right: sovereign + open-core + MSP-first +
+        modular + cryptographically proven. The window closes when
+        Cynomi/Apptega localizes FR (estimated 18-24 months).
+      </p>
+
+      <h3 style="margin-top: 4mm;">Validated tailwind drivers</h3>
+      <ul class="clean xsmall">
+        <li>NIS2 transposition 2025-2026 (5 K FR SMB)</li>
+        <li>AI Act enforcement August 2026</li>
+        <li>Cyber-insurance prerequisites (Hiscox, AXA, Allianz)</li>
+        <li>HDS for FR health editors</li>
+        <li>ISO 27001:2022 recertification window closing</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span>Window closes when Cynomi/Apptega localizes FR — 18-24 months</span>
+    <span class="page-num">03 / 04</span>
+  </div>
+</section>
+
+<!-- ════════════════════════ PAGE 4 — COMMERCIAL ════════════════════════ -->
+<section class="page page-4">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Pricing &amp; commercial</div>
+    </div>
+    <div class="doc-meta">
+      90-day discovery sprint<br />
+      opens 2026-05-16
+    </div>
+  </header>
+
+  <h2>MSP-first pricing — public, annual, transparent</h2>
+
+  <div class="grid grid-4" style="margin-bottom: 4mm;">
+    <div class="card card-tight">
+      <h3>Community</h3>
+      <div style="font-family: var(--font-mono); font-size: 18pt; color: var(--accent); margin: 2mm 0; line-height: 1;">0&nbsp;€</div>
+      <p class="xsmall muted">AGPL-3.0 · self-host</p>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>1 tenant · 1 user</li>
+        <li>Compliance + audit-pack</li>
+        <li>Edge agent · 50 endpoints</li>
+        <li>Community support</li>
+      </ul>
+    </div>
+    <div class="card card-tight card-accent">
+      <h3 style="color: var(--accent);">MSP Starter</h3>
+      <div style="font-family: var(--font-mono); font-size: 18pt; color: var(--accent); margin: 2mm 0; line-height: 1;">400 €<span style="font-size: 9pt; color: var(--text-3);">/mo</span></div>
+      <p class="xsmall muted">1-10 SMB clients</p>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>Platform multi-tenant</li>
+        <li>Audit-pack Ed25519</li>
+        <li>White-label PDF</li>
+        <li>Edge agent · 50 endpoints</li>
+      </ul>
+    </div>
+    <div class="card card-tight">
+      <h3>MSP Growth</h3>
+      <div style="font-family: var(--font-mono); font-size: 18pt; color: var(--accent); margin: 2mm 0; line-height: 1;">800 €<span style="font-size: 9pt; color: var(--text-3);">/mo</span></div>
+      <p class="xsmall muted">11-30 SMB clients</p>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>+ GLPI inventory</li>
+        <li>+ Vaultwarden mdp</li>
+        <li>+ API REST + RMM</li>
+        <li>Edge · 200 endpoints</li>
+      </ul>
+    </div>
+    <div class="card card-tight">
+      <h3>MSP Scale</h3>
+      <div style="font-family: var(--font-mono); font-size: 18pt; color: var(--accent); margin: 2mm 0; line-height: 1;">1 500 €<span style="font-size: 9pt; color: var(--text-3);">/mo</span></div>
+      <p class="xsmall muted">31-100 SMB clients</p>
+      <ul class="clean xsmall" style="margin-top: 2mm;">
+        <li>+ Wazuh SIEM</li>
+        <li>+ Headscale ZTNA</li>
+        <li>4h SLA, 2-day onboarding</li>
+        <li>Edge · 500 endpoints</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-bottom: 5mm;">
+    <div class="card card-tight">
+      <h3>Reverse Audit</h3>
+      <div style="font-family: var(--font-mono); font-size: 15pt; color: var(--accent); margin: 2mm 0; line-height: 1;">3 500 €</div>
+      <p class="xsmall muted">Door-opener · 10 days · gap-report on competitor</p>
+    </div>
+    <div class="card card-tight">
+      <h3>Add-on packs</h3>
+      <p class="xsmall" style="margin-top: 2mm;">+Awareness 1.2 K€ · +Backup 2.4 K€ · +ThreatIntel 1.8 K€ · +AI Compliance 3.6 K€</p>
+    </div>
+    <div class="card card-tight">
+      <h3>Enterprise · 100+ clients</h3>
+      <div style="font-family: var(--font-mono); font-size: 13pt; color: var(--accent); margin: 2mm 0; line-height: 1;">3 K€+ /mo</div>
+      <p class="xsmall muted">Air-gap · SSO · HSM · 24/7 SLA · co-marketing</p>
+    </div>
+  </div>
+
+  <h2>The 3 demos that close the deal</h2>
+
+  <div class="grid grid-3" style="margin-bottom: 5mm;">
+    <div class="card">
+      <h3 style="color: var(--accent);">DEMO 1 · "Directive → enforcement live" (5 min)</h3>
+      <p class="xsmall" style="margin-top: 2mm;">
+        Drop a PDF directive · Egide compiles to OPA Rego · <code>kubectl apply</code>
+        of a non-compliant Deployment refused in 200 ms. Auditor verifies
+        the OSCAL signature in CLI. <span class="muted">Nobody else can show this end-to-end.</span>
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--accent);">DEMO 2 · "Reverse Vanta → Egide" (10 min async)</h3>
+      <p class="xsmall" style="margin-top: 2mm;">
+        MSP provides a Vanta export · Egide imports + identifies gaps Vanta
+        missed · Delivers a free gap report PDF + OSCAL JSON. <span class="muted">Door-opener
+        for prospects already using Vanta or Cynomi.</span>
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="color: var(--accent);">DEMO 3 · "Insurance Pre-flight" (5 min)</h3>
+      <p class="xsmall" style="margin-top: 2mm;">
+        Activate the Insurance module · Egide gathers MFA / EDR / backup
+        evidence from connected systems · Signed PDF + OSCAL ready to send
+        to the cyber-insurer broker.
+      </p>
+    </div>
+  </div>
+
+  <h2>90-day commitment</h2>
+
+  <ul class="numbered xsmall" style="margin-bottom: 4mm;">
+    <li><b>5 discovery calls</b> with FR cyber MSPs (LinkedIn Sales Nav + warm intros). Logs in <code>docs/gtm/discovery-logs/</code>.</li>
+    <li><b>1 cabinet d'audit pitched</b> (LRQA · AFNOR Cert · Bureau Veritas · Apave). Reverse-audit offered free.</li>
+    <li><b>3 reverse-audits sold</b> at 3 500 € each, OR <b>1 cabinet POC signed</b> at 12 K€ + 20 % revenue share.</li>
+    <li><b>Demo 1 ready</b>: PDF directive → live kubectl refusal in 5-minute loop.</li>
+    <li><b>Gate J+90</b>: ≥ 1 letter of intent signed, or back to strategy review. <b>No mercy.</b></li>
+  </ul>
+
+  <div class="card" style="border-color: var(--accent-muted); background: linear-gradient(to right, rgba(95,168,137,0.06), transparent);">
+    <h3 style="color: var(--accent);">Contact &amp; next step</h3>
+    <p class="small" style="margin-top: 2mm;">
+      Solo founder · Mushhyé Krief · cybersec consultant at iTrust (Toulouse) ·
+      Guardia Cybersecurity 2025 thesis on PaC + AaS for ISO 27001:2022.
+    </p>
+    <p class="small mono" style="margin-top: 2mm; color: var(--text-2);">
+      mkrief@itrust.fr &nbsp;·&nbsp; github.com/kaimololi7/egide &nbsp;·&nbsp; egide.io
+    </p>
+    <p class="small" style="margin-top: 3mm; color: var(--accent);">
+      → Looking for: 5 MSP discovery calls · 1 audit-cabinet pilot · feedback on the 10 killer features.
+    </p>
+  </div>
+
+  <div class="doc-footer">
+    <span>AGPL-3.0 · v0.1.0 · 11 market-research docs · 21.5 kLOC · 14 competitor landings analyzed</span>
+    <span class="page-num">04 / 04</span>
+  </div>
+</section>
+
+</body>
+</html>

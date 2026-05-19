@@ -1,7 +1,7 @@
 # Egide — Current status
 
-**Phase**: M6 ramp-up — first OCI release `v0.1.0` cut on 2026-05-07.
-**Date**: 2026-05-07
+**Phase**: M6 → M7 transition — edge agent foundation Phase 0 livrée 2026-05-16.
+**Date**: 2026-05-16
 
 ## v0.1.0 milestone
 
@@ -58,6 +58,7 @@
   - 016 Secure SDLC (full-strict from M1)
   - 017 Front-end identity and design system
   - **018 Marketing split into apps/landing (static export) — closes M6 open question**
+  - **019 Edge agent — Go binary, mTLS, posture + gated enforcement (2026-05-16)**
 - Architecture, roadmap (recalibrated to 18-24 months), editions matrix,
   migration plan, Intent IR spec, security overview, architecture
   principles guide, threat model template, design system reference,
@@ -165,7 +166,12 @@
   scaffolded only.
 - **Auditor view (J5)** — partial : OSCAL export works, comments + share
   links pending.
-- **Edge agent posture collection** — scaffold only.
+- **Edge agent posture collection** — Phase 0 (architectural lock) livrée
+  2026-05-16 : ADR 019 + threat-model `edge-agent.md` figent le périmètre
+  (Linux-first, mTLS, Ed25519 signed commands, executor gated by
+  approval_requests, packaging nfpm). Phases 1-4 cf. ADR 019 §
+  Implementation plan. Le code dans `edge/agent/cmd/server/main.go`
+  reste un scaffold de 12 lignes jusqu'à Phase 1.
 - **Directive signature wizard (J6)** — Enterprise feature, M17+.
 - **Apply Ansible real (J9)** — Enterprise feature, M17+.
 
@@ -443,6 +449,102 @@ Beyond the original ADR set, the following have been gravé:
 - `uv run pytest` ✅ 113 passed, 10 skipped, 6 xfailed
 - `git status` ✅ clean
 - `release.yml` ✅ 9 OCI images on each tag
+
+### Sprint M6-M7 (2026-05-16) — Edge agent Phase 0 (architectural lock)
+
+#### Context
+
+Le directory `edge/agent/` était un scaffold de 12 lignes
+(`edge/agent/cmd/server/main.go`) sans transport, sans collecteur, sans
+service système. La matière première (~2 896 LOC Go fonctionnels +
+~1 200 LOC d'ingest réutilisable) existe dans
+`~/projects/aegis-platform/edge/endpoint-agent/` et `services/intake/`.
+
+Avant de coder, cf. ADR 014 § 1-8 et ADR 016 (full-strict from M1), un
+threat-model et un ADR figent le périmètre. Phase 0 livre exactement
+ça (aucune ligne de code Go modifiée).
+
+#### Done
+
+- ✅ **ADR 019 — Edge agent: Go binary, mTLS, posture + gated
+  enforcement** (`docs/adr/019-edge-agent.md`, ~450 lignes) :
+  - **Decision 1** : Go statique, CGO_ENABLED=0, matrice
+    {linux/amd64, linux/arm64}.
+  - **Decision 2** : périmètre MVP — posture + FIM + process + network
+    + heartbeat + buffer offline ; executor gated. **Anti-scope** : pas
+    de Sigma/kill-chain/threat-intel (reste dans aegis), pas de Windows/
+    macOS au MVP, pas d'eBPF, pas d'auto-update, pas de `shell_exec` ni
+    `isolate_network`.
+  - **Decision 3** : edge-gateway = module de `services/pipeline`
+    pour le MVP (split en binaire séparé reporté à la première demande
+    client de scaling indépendant).
+  - **Decision 4** : mTLS TLS 1.3, jamais d'API key (refactor du
+    transport aegis durant le port).
+  - **Decision 5** : single Egide root CA → per-tenant intermediates →
+    per-agent leaf 90 j. Customer-held root CA = Enterprise M13+.
+  - **Decision 6** : Ed25519 per-tenant signing keys ; canonical JSON
+    payload avec nonce + expiry + approval_id ; agent rejette tout
+    écart.
+  - **Decision 7** : action allow-list compile-time = {ping,
+    posture_scan_now, kill_process, quarantine_file,
+    apply_ansible_playbook} ; approval_requests obligatoire pour les 3
+    dernières ; dry-run par défaut.
+  - **Decision 8** : packaging nfpm → `.deb` + `.rpm` + `.tar.gz`,
+    systemd unit hardenée (NoNewPrivileges, ProtectSystem=strict,
+    SystemCallFilter=@system-service, MemoryDenyWriteExecute), sysusers
+    `egide-agent`.
+  - **Decision 9** : 2 nouvelles tables Drizzle (`edge_agents` avec
+    fingerprint hardware-rooted + cert pinning + posture score ;
+    `command_dispatches` avec signed payload + one-shot retrieval
+    token + ACK). RLS sur les deux.
+    `approval_requests.entityType` étendu à `'command_dispatch'`.
+  - **Decision 10** : finding-handler dans `apps/api` qui matche
+    `compliance.findings` ↔ `intents` via `candidate_anchors`. Closes
+    the "cascade reaches the host" loop (CLAUDE.md § non-negotiable
+    principle 1).
+  - **Implementation plan** : Phase 1 (port + ingest, 2-3 sem.) →
+    Phase 2 (packaging Linux, 2-3 sem.) → Phase 3 (executor + approval,
+    4-6 sem.) → Phase 4 (eBPF / auto-update / Windows-macOS, post-M9
+    sur demande client).
+
+- ✅ **Threat model `docs/threat-models/edge-agent.md`** (~280 lignes)
+  STRIDE complet sur l'agent, l'edge-gateway, le command-dispatcher :
+  - Assets identifiés (binaire, clés mTLS, clé publique tenant,
+    télémétrie, payload signé, quarantine vault, hôte client).
+  - Trust boundaries (host root vs `egide-agent` user, agent vs
+    gateway, server vs host).
+  - STRIDE catégorie par catégorie : spoofing (cert pinning,
+    fingerprint hardware-rooted, one-shot enrolment) ; tampering
+    (chattr +i, self-SHA, HMAC sur buffer) ; repudiation (chaîne
+    approval ↔ dispatch ↔ ACK, prevHash) ; info disclosure (per-tenant
+    scrub, tenant-prefixed subjects) ; DoS (per-agent rate-limit +
+    buffer cap) ; **EoP** (executor allow-list compile-time, deny-list
+    pour kill/quarantine, pid <= 1 refusé).
+  - 12 mitigations table avec mapping fichier ↔ vérification (test
+    unitaire, fixture eval, intégration).
+  - 3 risques résiduels acceptés explicitement (rootkit kernel,
+    compromission clé tenant côté Egide staff jusqu'à M13, timing
+    side-channel).
+  - 4 questions ouvertes adressées par l'ADR 019.
+
+#### Pas fait (= Phase 1+)
+
+- Aucun code Go modifié dans `edge/agent/` ni `services/pipeline/`.
+  Le port d'aegis est explicitement Phase 1.
+- Aucune migration Drizzle `0004_edge_agent.sql` créée. Phase 1.
+- Aucun fichier nfpm.yaml ni systemd unit. Phase 2.
+- Aucun finding-handler dans `apps/api`. Phase 1 (mini) puis
+  Phase 3 (full).
+
+#### Verified
+
+- `docs/adr/019-edge-agent.md` créé, ~450 lignes, ADR 018 → 019 dans
+  l'index `STATUS.md` + `CLAUDE.md` à mettre à jour.
+- `docs/threat-models/edge-agent.md` créé, conforme au template
+  `docs/threat-models/README.md`.
+- `docs/threat-models/README.md:131` listait déjà `edge-agent.md`
+  comme attendu M7+ — la case est cochée en avance.
+- Aucun secret, aucun chemin sensible commit (gitleaks blanc).
 
 ## How to use this repo today
 

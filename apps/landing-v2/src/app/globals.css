@@ -1,0 +1,307 @@
+@import "tailwindcss";
+
+/*
+ * Landing v2 — Direction D (Cyber Enterprise · Fortinet-inspired).
+ * Self-contained tokens — not yet imported from @egide/ui because
+ * Direction D contradicts current ADR 017 (dark mode is identical but
+ * accent color shifts from sovereign-green to cyber-red).
+ *
+ * To be folded into @egide/ui once ADR 020 (Front-end Cyber Enterprise
+ * pivot) is published.
+ *
+ * Anti-AI-slop (preserved from ADR 017):
+ *   - no aurora / mesh gradient / orb glow
+ *   - no border-radius > 8px
+ *   - no box-shadow elevation (subtle bordered separators only)
+ *   - no decorative animation > 200ms
+ *   - dark mode default
+ */
+
+@theme {
+  /* ─── Surfaces ───────────────────────────────────────── */
+  --color-bg: #0A1628;
+  --color-bg-deep: #050B16;
+  --color-surface: #102236;
+  --color-raised: #182E47;
+  --color-border: #1F3553;
+  --color-border-strong: #2B4768;
+
+  /* ─── Text ───────────────────────────────────────────── */
+  --color-text: #FFFFFF;
+  --color-text-2: #B8C5D6;
+  --color-text-3: #6B7E96;
+
+  /* ─── Accent (primary) ──────────────────────────────── */
+  --color-accent: #DA2F2F;
+  --color-accent-hover: #E94545;
+  --color-accent-deep: #A52020;
+
+  /* ─── Signal (cyan) ─────────────────────────────────── */
+  --color-cyan: #00BFD8;
+  --color-cyan-dim: #007A8C;
+
+  /* ─── Semantic ──────────────────────────────────────── */
+  --color-success: #22C55E;
+  --color-warning: #FFA000;
+  --color-danger: #FF4040;
+  --color-critical: #DC0000;
+
+  /* ─── Pillar accents ────────────────────────────────── */
+  --color-p1: #DA2F2F;  /* protection des postes · rouge */
+  --color-p2: #00BFD8;  /* accès · cyan */
+  --color-p3: #8B5A8B;  /* sauvegarde · violet */
+  --color-p4: #FF9933;  /* sensibilisation · orange */
+  --color-p5: #22C55E;  /* conformité, PSSI · vert */
+
+  /* ─── Federate · purple flag ────────────────────────── */
+  --color-federate: #8B5A8B;
+
+  /* ─── Typography ──────────────────────────────────────
+   * --font-inter and --font-plex-mono are exposed by next/font/google
+   * via the <html> className in app/layout.tsx. The fallback chain
+   * keeps the page legible while the font payload is en route.
+   * ──────────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Monaco, monospace;
+  --font-display: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  /* ─── Geometry ──────────────────────────────────────── */
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
+  /* ─── Motion ────────────────────────────────────────── */
+  --duration-fast: 100ms;
+  --duration: 150ms;
+  --duration-slow: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ─── Sticky header overlay (translucent surface) ───── */
+  --color-overlay: rgba(10, 22, 40, 0.78);
+
+  /* ─── Elevation (subtle, hairline-friendly) ─────────── */
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25);
+  --shadow-elevated:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 12px 32px -16px rgba(0, 0, 0, 0.55);
+}
+
+/* ─── Light theme override ───────────────────────────────
+ * Triggered by <html data-theme="light">.
+ * Re-points every semantic token to a light palette. No JSX
+ * change required — every component pulls var(--color-*).
+ * ──────────────────────────────────────────────────────── */
+:root[data-theme="light"] {
+  --color-bg: #FFFFFF;
+  --color-bg-deep: #F4F6FA;
+  --color-surface: #FFFFFF;
+  --color-raised: #F7F9FC;
+  --color-border: #E2E6EE;
+  --color-border-strong: #C9D0DC;
+
+  --color-text: #0A1628;
+  --color-text-2: #3B4A63;
+  --color-text-3: #6B7E96;
+
+  /* Accent kept identical (Fortinet-style red works on both modes). */
+  --color-accent: #C42121;
+  --color-accent-hover: #DA2F2F;
+  --color-accent-deep: #8E1818;
+
+  /* Cyan dimmed a notch so it stays legible on white. */
+  --color-cyan: #008CA0;
+  --color-cyan-dim: #00BFD8;
+
+  --color-success: #16A34A;
+  --color-warning: #B45309;
+  --color-danger: #DC2626;
+  --color-critical: #B91C1C;
+
+  --color-p1: #C42121;
+  --color-p2: #008CA0;
+  --color-p3: #6B4A8B;
+  --color-p4: #B45309;
+  --color-p5: #15803D;
+
+  --color-federate: #6B4A8B;
+
+  --color-overlay: rgba(255, 255, 255, 0.82);
+
+  --shadow-card: 0 1px 0 rgba(15, 23, 42, 0.05);
+  --shadow-elevated:
+    0 1px 0 rgba(15, 23, 42, 0.06),
+    0 12px 28px -14px rgba(15, 23, 42, 0.18);
+
+  color-scheme: light;
+}
+
+/*
+ * Fonts: rely on system-ui stack for now.
+ * Self-hosted Inter + IBM Plex Mono via next/font/local will land in a
+ * follow-up commit (ADR 017 anti-CDN). Previous @import to
+ * fonts.googleapis.com is removed because (a) ADR 017 forbids external
+ * CDNs and (b) the CSP in app/layout.tsx does not allow googleapis,
+ * so the @import was being blocked in production anyway.
+ */
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+/* Smooth theme swap when ThemeToggle is clicked. */
+html.theme-transition,
+html.theme-transition * {
+  transition:
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    color 200ms var(--ease-out) !important;
+}
+
+body {
+  min-height: 100vh;
+  font-feature-settings: "ss01", "cv02";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Focus ring (a11y, custom keyboard-only) ───────── */
+*:focus {
+  outline: none;
+}
+*:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ─── Subtle grid pattern (hero backdrop) ───────────── */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--color-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: -1px -1px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 0%, transparent 75%);
+}
+
+/* ─── Reusable utility primitives ───────────────────── */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabular figures on any numeric value (KPI cards, scores, prices). */
+.num,
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.hairline {
+  border: 1px solid var(--color-border);
+}
+
+/* Card hover lift (cursor:default by default — opt-in via class). */
+.card-hover {
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    border-color 180ms var(--ease-out);
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+.text-grad-cyber {
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-gradient-hero {
+  background:
+    radial-gradient(ellipse 800px 400px at 80% 0%, rgba(0, 191, 216, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 600px 600px at 0% 100%, rgba(218, 47, 47, 0.06) 0%, transparent 60%),
+    var(--color-bg);
+}
+
+/* ─── Reveal wrapper (no-op visual primitive) ───────────────────────
+ * Historically a 600ms fade-in driven by IntersectionObserver. It
+ * silently broke under JS (IO never fired in some build modes) and
+ * also kept content hidden from no-JS crawlers — a SEO killer.
+ * ADR 017 already forbids decorative animations beyond 200ms, so we
+ * drop the fade entirely. The component stays as a semantic wrapper
+ * for backward compatibility; classes are kept so existing markup
+ * is untouched.
+ * ────────────────────────────────────────────────────────────────── */
+.reveal,
+.reveal-delay-1,
+.reveal-delay-2,
+.reveal-delay-3,
+.reveal-delay-4 {
+  opacity: 1;
+  transform: none;
+}
+
+/* ─── Pulse dot (live indicators) ───────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* ─── Cursor blink (terminal-style) ─────────────────── */
+@keyframes cursor-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+.cursor-blink {
+  animation: cursor-blink 1s steps(2, jump-none) infinite;
+}
+
+/* ─── Marquee (logos client strip) ──────────────────── */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee-track {
+  animation: marquee 60s linear infinite;
+}
+
+/* ─── Score bar fill (animated on reveal) ───────────── */
+.score-bar {
+  position: relative;
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1200ms var(--ease-out);
+}
+.score-bar.is-visible .score-bar-fill {
+  transform: scaleX(var(--score, 0));
+}
+
+/* ─── Smooth scrollbar (theme-aware) ────────────────── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-3); }

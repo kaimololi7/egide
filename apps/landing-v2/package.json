@@ -1,0 +1,29 @@
+{
+  "name": "@egide/landing-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public marketing site v2 — Egide-OS pivot, 4-pillar Fortinet-style, post-Vanta narrative. Direction D charte (navy + red + cyan). Replaces apps/landing for the Egide-OS positioning.",
+  "scripts": {
+    "dev": "next dev --port 3200",
+    "build": "next build",
+    "start": "next start --port 3200",
+    "lint": "biome lint src/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^15.0.3",
+    "react": "^19.0.0-rc-66855b96-20241106",
+    "react-dom": "^19.0.0-rc-66855b96-20241106"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.0",
+    "@tailwindcss/postcss": "^4.0.0-beta.4",
+    "@types/node": "^22.10.0",
+    "@types/react": "npm:types-react@19.0.0-rc.1",
+    "@types/react-dom": "npm:types-react-dom@19.0.0-rc.1",
+    "playwright": "1.55",
+    "tailwindcss": "^4.0.0-beta.4",
+    "typescript": "^5.7.2"
+  }
+}

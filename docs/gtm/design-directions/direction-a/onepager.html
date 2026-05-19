@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Egide-OS — Design direction A · Sovereign Sober</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0B0E0D;
+    --surface: #131816;
+    --raised: #1B2220;
+    --border: #2A332F;
+    --border-strong: #3A453F;
+    --text: #E8EAE6;
+    --text-2: #95A19C;
+    --text-3: #5C6863;
+    --accent: #5FA889;
+    --accent-muted: #2C4F40;
+    --warning: #D4A65A;
+    --danger: #B85450;
+    --info: #6B8FAB;
+    --font-ui: "Inter Tight", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 9pt;
+    line-height: 1.42;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page { size: A4; margin: 0; }
+  .page {
+    width: 210mm; height: 297mm;
+    padding: 13mm; page-break-after: always;
+    page-break-inside: avoid;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  .doc-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5mm; margin-bottom: 5mm;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-mark {
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--accent); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-family: var(--font-mono);
+    font-weight: 600; font-size: 11pt; line-height: 1;
+  }
+  .brand-name { font-weight: 600; font-size: 13pt; letter-spacing: -0.01em; }
+  .brand-tagline {
+    color: var(--text-2); font-size: 8.5pt;
+    margin-left: 6px; padding-left: 9px; border-left: 1px solid var(--border);
+  }
+  .doc-meta {
+    color: var(--text-3); font-family: var(--font-mono);
+    font-size: 7pt; text-align: right; line-height: 1.4;
+  }
+
+  h1 { font-size: 24pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 4mm; }
+  h2 { font-size: 10pt; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); margin-bottom: 3mm; margin-top: 5mm; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 9pt; font-weight: 600; margin-bottom: 1.5mm; color: var(--text); }
+  p { color: var(--text); margin-bottom: 2mm; }
+  .lead { font-size: 11pt; color: var(--text-2); line-height: 1.5; max-width: 170mm; }
+  code { font-family: var(--font-mono); color: var(--accent); font-size: 0.92em; }
+  .mono { font-family: var(--font-mono); }
+  .muted { color: var(--text-2); }
+  .small { font-size: 8pt; }
+  .xsmall { font-size: 7.5pt; }
+
+  .grid { display: grid; gap: 4mm; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .card { border: 1px solid var(--border); border-radius: 6px; padding: 3.5mm 4mm; background: var(--surface); }
+  .card-accent { border-color: var(--accent-muted); background: linear-gradient(to bottom, rgba(95,168,137,0.04), transparent); }
+
+  ul.clean { list-style: none; padding: 0; }
+  ul.clean li { padding-left: 5mm; position: relative; margin-bottom: 1.3mm; }
+  ul.clean li::before { content: "—"; position: absolute; left: 0; color: var(--accent); font-family: var(--font-mono); }
+
+  .chip {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 7pt;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    margin-right: 3px;
+    margin-bottom: 2px;
+    line-height: 1.6;
+  }
+  .chip-built { color: var(--accent); border-color: var(--accent); background: rgba(95,168,137,0.08); }
+  .chip-int { color: var(--info); border-color: var(--info); }
+
+  .doc-footer {
+    margin-top: auto; padding-top: 4mm;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    color: var(--text-3); font-family: var(--font-mono);
+    font-size: 6.5pt; letter-spacing: 0.04em;
+  }
+  .page-num::before { content: "PG. "; }
+
+  /* ─── Design system specific ─── */
+  .logo-showcase {
+    display: flex; gap: 8mm; align-items: center; justify-content: center;
+    padding: 12mm 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: linear-gradient(to bottom, rgba(95,168,137,0.02), transparent);
+  }
+  .logo-mark-xl {
+    width: 60px; height: 60px;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-family: var(--font-mono);
+    font-weight: 600; font-size: 32pt;
+  }
+  .logo-wordmark {
+    font-family: var(--font-ui);
+    font-size: 28pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .logo-tagline {
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2mm;
+  }
+
+  .color-swatch {
+    display: flex; flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .color-bar {
+    height: 24mm;
+    display: flex; align-items: flex-end; padding: 3mm;
+  }
+  .color-info {
+    padding: 2mm 3mm;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 7pt;
+  }
+  .color-info .name { color: var(--text); font-weight: 500; }
+  .color-info .hex { color: var(--text-2); }
+
+  .type-spec {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 2.5mm 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .type-spec:last-child { border-bottom: none; }
+  .type-label { font-family: var(--font-mono); font-size: 7pt; color: var(--text-3); letter-spacing: 0.04em; width: 38mm; }
+  .type-spec-name { color: var(--text-2); font-family: var(--font-mono); font-size: 7pt; }
+
+  /* ─── Landing mockup (page 2) ─── */
+  .browser-frame {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .browser-bar {
+    height: 7mm;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 3mm; gap: 1.5mm;
+  }
+  .browser-dot { width: 2mm; height: 2mm; border-radius: 50%; background: var(--text-3); }
+  .browser-url { font-family: var(--font-mono); font-size: 6.5pt; color: var(--text-3); margin-left: 4mm; }
+
+  .mockup-content { padding: 4mm; }
+
+  .mock-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 3mm; margin-bottom: 4mm;
+    border-bottom: 1px solid var(--border);
+  }
+  .mock-nav-brand { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 9pt; }
+  .mock-nav-brand-mark { width: 12px; height: 12px; border: 1px solid var(--accent); border-radius: 2px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-family: var(--font-mono); font-size: 7pt; font-weight: 600; }
+  .mock-nav-links { display: flex; gap: 4mm; font-size: 7.5pt; color: var(--text-2); }
+  .mock-nav-cta { background: var(--accent); color: var(--bg); padding: 1.5mm 4mm; border-radius: 4px; font-size: 7.5pt; font-weight: 500; }
+
+  .mock-hero {
+    padding: 6mm 4mm 4mm;
+    text-align: left;
+  }
+  .mock-hero h1 {
+    font-size: 16pt; margin-bottom: 2.5mm;
+  }
+  .mock-hero p { color: var(--text-2); font-size: 8.5pt; margin-bottom: 3mm; }
+  .mock-hero-ctas { display: flex; gap: 2mm; }
+  .mock-btn { padding: 1.5mm 4mm; border-radius: 4px; font-size: 7.5pt; font-weight: 500; }
+  .mock-btn-primary { background: var(--accent); color: var(--bg); }
+  .mock-btn-secondary { border: 1px solid var(--border-strong); color: var(--text); }
+
+  .mock-section {
+    padding: 3mm 4mm;
+    border-top: 1px solid var(--border);
+  }
+  .mock-section-title { font-size: 7pt; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2mm; font-family: var(--font-mono); }
+  .mock-modules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; }
+  .mock-module {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2mm 2.5mm;
+    background: var(--surface);
+    font-size: 7pt;
+  }
+  .mock-module-name { color: var(--accent); font-family: var(--font-mono); font-size: 6.5pt; margin-bottom: 1mm; }
+  .mock-module-desc { color: var(--text-2); font-size: 6.5pt; line-height: 1.3; }
+
+  /* Dashboard mockup */
+  .mock-dashboard {
+    display: grid; grid-template-columns: 30mm 1fr; gap: 0;
+    border-top: 1px solid var(--border);
+    min-height: 100mm;
+  }
+  .mock-sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 3mm 2mm;
+  }
+  .mock-sidebar-item {
+    padding: 2mm 2mm;
+    margin-bottom: 1mm;
+    border-radius: 3px;
+    font-size: 6.5pt;
+    color: var(--text-2);
+    display: flex; align-items: center; gap: 1.5mm;
+  }
+  .mock-sidebar-item.active {
+    background: var(--accent-muted);
+    color: var(--accent);
+  }
+  .mock-sidebar-item-icon { width: 2.5mm; height: 2.5mm; border: 1px solid currentColor; border-radius: 2px; }
+
+  .mock-main { padding: 4mm 5mm; }
+  .mock-toolbar { display: flex; justify-content: space-between; padding-bottom: 3mm; border-bottom: 1px solid var(--border); margin-bottom: 4mm; }
+  .mock-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 4mm; }
+  .mock-stat { border: 1px solid var(--border); border-radius: 4px; padding: 2.5mm 3mm; background: var(--surface); }
+  .mock-stat-value { font-family: var(--font-mono); font-size: 14pt; font-weight: 600; color: var(--accent); line-height: 1; }
+  .mock-stat-label { font-size: 6.5pt; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 1.5mm; }
+
+  .mock-table { width: 100%; border-collapse: collapse; font-size: 7pt; }
+  .mock-table th { color: var(--text-3); font-weight: 500; text-transform: uppercase; font-size: 6pt; letter-spacing: 0.06em; padding: 2mm 3mm; text-align: left; border-bottom: 1px solid var(--border); }
+  .mock-table td { padding: 2.5mm 3mm; border-bottom: 1px solid var(--border); color: var(--text); }
+  .mock-table td.score-good { color: var(--accent); font-family: var(--font-mono); }
+  .mock-table td.score-warn { color: var(--warning); font-family: var(--font-mono); }
+  .mock-table td.score-danger { color: var(--danger); font-family: var(--font-mono); }
+  .mock-table tr:last-child td { border-bottom: none; }
+
+  .label-tag {
+    display: inline-block;
+    padding: 0 4px;
+    font-family: var(--font-mono);
+    font-size: 6pt;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .label-tag-success { color: var(--accent); border-color: var(--accent); }
+  .label-tag-warn { color: var(--warning); border-color: var(--warning); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ PAGE 1 — VISUAL IDENTITY ═══════════ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Design direction A · Sovereign Sober</div>
+    </div>
+    <div class="doc-meta">
+      Identity proposal<br />
+      2026-05-16 · v1
+    </div>
+  </header>
+
+  <h1>Sovereign Sober<br /><span class="muted">— dense, technical, gravé.</span></h1>
+
+  <p class="lead">
+    Référence : HashiCorp + Linear. Dark mode par défaut. Densité
+    Linear-grade. Anti-AI-slop strict. Le produit parle, pas le marketing.
+    Tu fais voir ce que ça fait, jamais quelle "intelligence" tu utilises.
+  </p>
+
+  <h2 style="margin-top: 7mm;">Logo &amp; mark</h2>
+
+  <div class="logo-showcase">
+    <div class="logo-mark-xl">É</div>
+    <div>
+      <div class="logo-wordmark"><span style="color: var(--accent);">Egide</span>-OS</div>
+      <div class="logo-tagline">cryptographic compliance · since 2026</div>
+    </div>
+  </div>
+
+  <p class="xsmall muted" style="margin-top: 2mm;">
+    Monogramme <code>É</code> en JetBrains Mono dans une box border <code>2px</code>
+    accent. Border-radius 6px (max ADR 017). Wordmark Inter Tight 600. Le E
+    initial reste en accent vert, le reste du wordmark en texte primaire.
+    Trois usages : <code>logo-mark</code> seul (favicon, app icon),
+    <code>logo-full</code> (header), <code>logo-stacked</code> (print).
+  </p>
+
+  <h2>Palette · 6 tokens</h2>
+
+  <div class="grid grid-4" style="margin-bottom: 4mm;">
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #0B0E0D;">
+        <span class="mono" style="color: #95A19C; font-size: 7pt;">BG</span>
+      </div>
+      <div class="color-info">
+        <div class="name">sovereign green dark</div>
+        <div class="hex">#0B0E0D</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #131816;">
+        <span class="mono" style="color: #95A19C; font-size: 7pt;">SURFACE</span>
+      </div>
+      <div class="color-info">
+        <div class="name">surface</div>
+        <div class="hex">#131816</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #5FA889;">
+        <span class="mono" style="color: #0B0E0D; font-size: 7pt;">ACCENT</span>
+      </div>
+      <div class="color-info">
+        <div class="name">sovereign green</div>
+        <div class="hex">#5FA889</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #E8EAE6;">
+        <span class="mono" style="color: #0B0E0D; font-size: 7pt;">TEXT</span>
+      </div>
+      <div class="color-info">
+        <div class="name">text primary</div>
+        <div class="hex">#E8EAE6</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #95A19C;"></div>
+      <div class="color-info">
+        <div class="name">text secondary</div>
+        <div class="hex">#95A19C</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #D4A65A;"></div>
+      <div class="color-info">
+        <div class="name">warning</div>
+        <div class="hex">#D4A65A</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #B85450;"></div>
+      <div class="color-info">
+        <div class="name">danger</div>
+        <div class="hex">#B85450</div>
+      </div>
+    </div>
+    <div class="color-swatch">
+      <div class="color-bar" style="background: #6B8FAB;"></div>
+      <div class="color-info">
+        <div class="name">info</div>
+        <div class="hex">#6B8FAB</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Typography · 3 fonts</h2>
+
+  <div style="border: 1px solid var(--border); border-radius: 6px; padding: 4mm 5mm; background: var(--surface);">
+    <div class="type-spec">
+      <div class="type-label">UI · Inter Tight 600</div>
+      <div style="font-family: var(--font-ui); font-weight: 600; font-size: 16pt;">Cryptographic compliance.</div>
+      <div class="type-spec-name">22pt → 7pt</div>
+    </div>
+    <div class="type-spec">
+      <div class="type-label">UI · Inter Tight 400</div>
+      <div style="font-family: var(--font-ui); font-weight: 400; font-size: 10pt;">Egide-OS compiles signed directives to enforced rules.</div>
+      <div class="type-spec-name">9pt body default</div>
+    </div>
+    <div class="type-spec">
+      <div class="type-label">MONO · JetBrains 500</div>
+      <div style="font-family: var(--font-mono); font-weight: 500; font-size: 10pt; color: var(--accent);">egide audit verify --pack pack.json.sig</div>
+      <div class="type-spec-name">code · data · CLI</div>
+    </div>
+    <div class="type-spec">
+      <div class="type-label">DISPLAY · Iosevka Etoile (optional)</div>
+      <div style="font-family: 'Iosevka Etoile', 'Inter Tight', sans-serif; font-style: italic; font-size: 11pt;">Quand la politique signée descend jusqu'au serveur.</div>
+      <div class="type-spec-name">pull-quote · italic only</div>
+    </div>
+  </div>
+
+  <h2>Anti-AI-slop · règles strictes</h2>
+
+  <div class="grid grid-2">
+    <div class="card" style="border-color: var(--danger); background: linear-gradient(to bottom, rgba(184,84,80,0.05), transparent);">
+      <h3 style="color: var(--danger);">Interdit</h3>
+      <ul class="clean xsmall" style="margin-top: 1.5mm;">
+        <li>Aurora background, mesh gradient, orb glow</li>
+        <li>Box-shadow elevation (utiliser bordure ou bg shift)</li>
+        <li>Border-radius &gt; 8px (max 4 / 6 / 8)</li>
+        <li>3-column feature cards génériques sans narratif</li>
+        <li>Icônes dans cercles colorés</li>
+        <li>Mots : <code>supercharge</code>, <code>unlock</code>, <code>seamless</code>, <code>AI-powered</code>, <code>revolutionize</code></li>
+        <li>Animation décorative (rotate, float, infinite glow)</li>
+        <li>Lottie / Lordicon / unDraw / Storyset</li>
+        <li>Stock shadcn components as-is</li>
+      </ul>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color: var(--accent);">Recommandé</h3>
+      <ul class="clean xsmall" style="margin-top: 1.5mm;">
+        <li>Bordures fines 1px + bg shift pour séparer</li>
+        <li>SVG fonctionnels (diagrammes, schémas) en accent</li>
+        <li>Screenshots UI réels en cas de produit existant</li>
+        <li>Tableaux denses Linear-grade (32px rows)</li>
+        <li>Citations directes ADR / threat model / OSCAL spec</li>
+        <li>Code blocks JetBrains Mono dans accent green</li>
+        <li>Anchor chips colorées par framework (ISO27001, NIS2, DORA)</li>
+        <li>Motion budget ≤ 200ms ease-out, jamais infini</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Voice · ton éditorial</h2>
+
+  <p class="small muted">
+    Phrases courtes factuelles. Code samples &gt; adjectifs. Nombres exacts.
+    Scope honnête. Liens ADR/RFC en preuve. Pas de superlatifs. Pas de
+    "10x your X" ni "the future of X". On dit ce qu'on fait, on cite la
+    source. <span style="color: var(--accent);">"From the boardroom PDF
+    to the last server — cryptographically proven."</span>
+  </p>
+
+  <div class="doc-footer">
+    <span>Direction A · Sovereign Sober · ADR 017 baseline</span>
+    <span class="page-num">01 / 03</span>
+  </div>
+</section>
+
+<!-- ═══════════ PAGE 2 — LANDING MOCKUP ═══════════ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Direction A · Landing mockup</div>
+    </div>
+    <div class="doc-meta">Hero + sections + modules</div>
+  </header>
+
+  <h2>Landing page composition</h2>
+
+  <div class="browser-frame">
+    <div class="browser-bar">
+      <div class="browser-dot"></div>
+      <div class="browser-dot"></div>
+      <div class="browser-dot"></div>
+      <span class="browser-url">egide.io</span>
+    </div>
+
+    <div class="mockup-content">
+      <!-- Nav -->
+      <div class="mock-nav">
+        <div class="mock-nav-brand">
+          <div class="mock-nav-brand-mark">É</div>
+          <span>Egide-OS</span>
+        </div>
+        <div class="mock-nav-links">
+          <span>Product</span>
+          <span>Modules</span>
+          <span>Pricing</span>
+          <span>Docs</span>
+          <span>ADRs</span>
+        </div>
+        <div class="mock-nav-cta">Book a demo →</div>
+      </div>
+
+      <!-- Hero -->
+      <div class="mock-hero">
+        <h1>From the boardroom PDF to the last server <span style="color: var(--accent);">— cryptographically proven.</span></h1>
+        <p>Egide-OS compiles signed governance directives into Rego, Ansible, and CIS audit rules enforced on production hosts. Sovereign FR. Open-core. MSP-first.</p>
+        <div class="mock-hero-ctas">
+          <span class="mock-btn mock-btn-primary">Watch 5-min demo</span>
+          <span class="mock-btn mock-btn-secondary">Reverse-audit my Vanta →</span>
+        </div>
+      </div>
+
+      <!-- Section: modules -->
+      <div class="mock-section">
+        <div class="mock-section-title">› MODULES · BUILT + INTEGRATED + PARTNER</div>
+        <div class="mock-modules">
+          <div class="mock-module">
+            <div class="mock-module-name">F1 · AUDIT-PACK</div>
+            <div class="mock-module-desc">OSCAL Ed25519 signed.<br />30-min audit close.</div>
+          </div>
+          <div class="mock-module">
+            <div class="mock-module-name">F2 · CASCADE</div>
+            <div class="mock-module-desc">PDF → Rego/Ansible/CIS<br />enforced live.</div>
+          </div>
+          <div class="mock-module">
+            <div class="mock-module-name">F3 · MULTI-LLM</div>
+            <div class="mock-module-desc">8 providers + template-only.<br />Anthropic, Mistral, Ollama…</div>
+          </div>
+          <div class="mock-module">
+            <div class="mock-module-name">F4 · EDGE AGENT</div>
+            <div class="mock-module-desc">Posture + signed actions.<br />Approval-gated, RCE-safe.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: chips visualisation -->
+      <div class="mock-section">
+        <div class="mock-section-title">› ECOSYSTEM · 12-15 MODULES BY M24</div>
+        <div style="margin-top: 1mm;">
+          <span class="chip chip-built">Compliance MSP</span>
+          <span class="chip chip-built">Audit-pack OSCAL</span>
+          <span class="chip chip-built">Edge agent</span>
+          <span class="chip chip-built">Reverse-audit</span>
+          <span class="chip chip-built">Insurance pre-flight</span>
+          <span class="chip chip-built">NIS2 Wizard</span>
+          <br/>
+          <span class="chip chip-int">Wazuh SIEM</span>
+          <span class="chip chip-int">Vaultwarden mdp</span>
+          <span class="chip chip-int">GLPI inventaire</span>
+          <span class="chip chip-int">Headscale ZTNA</span>
+          <span class="chip chip-int">GoPhish awareness</span>
+          <span class="chip chip-int">MISP intel</span>
+          <span class="chip chip-int">CrowdSec WAF</span>
+        </div>
+      </div>
+
+      <!-- Section pricing teaser -->
+      <div class="mock-section">
+        <div class="mock-section-title">› PRICING · TRANSPARENT</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin-top: 2mm;">
+          <div style="border: 1px solid var(--border); border-radius: 4px; padding: 2mm 3mm;">
+            <div style="font-size: 7pt; color: var(--text-2);">Community</div>
+            <div style="font-family: var(--font-mono); font-size: 11pt; color: var(--accent);">0 €</div>
+          </div>
+          <div style="border: 1px solid var(--accent-muted); border-radius: 4px; padding: 2mm 3mm; background: rgba(95,168,137,0.05);">
+            <div style="font-size: 7pt; color: var(--accent);">MSP Starter</div>
+            <div style="font-family: var(--font-mono); font-size: 11pt; color: var(--accent);">400 €/mo</div>
+          </div>
+          <div style="border: 1px solid var(--border); border-radius: 4px; padding: 2mm 3mm;">
+            <div style="font-size: 7pt; color: var(--text-2);">MSP Growth</div>
+            <div style="font-family: var(--font-mono); font-size: 11pt; color: var(--accent);">800 €/mo</div>
+          </div>
+          <div style="border: 1px solid var(--border); border-radius: 4px; padding: 2mm 3mm;">
+            <div style="font-size: 7pt; color: var(--text-2);">MSP Scale</div>
+            <div style="font-family: var(--font-mono); font-size: 11pt; color: var(--accent);">1.5 K€/mo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 6mm;">Sections de la landing (séquence)</h2>
+
+  <ul class="clean small" style="columns: 2; column-gap: 10mm;">
+    <li><b>1 · Hero</b> — pitch crypto + demo CTA</li>
+    <li><b>2 · Problem</b> — MSP juggle 6+ tools</li>
+    <li><b>3 · Architecture</b> — 3 layers diagram</li>
+    <li><b>4 · Killer features</b> — F1-F10 grid</li>
+    <li><b>5 · Modules</b> — built/integrated/partner</li>
+    <li><b>6 · Coverage chart</b> — 14 lignes</li>
+    <li><b>7 · Demo killer</b> — 5-min terminal replay</li>
+    <li><b>8 · Comparison</b> — vs Vanta/Cynomi/etc</li>
+    <li><b>9 · Pricing</b> — 4 tiers transparent</li>
+    <li><b>10 · Sovereignty</b> — air-gap + open-core</li>
+    <li><b>11 · Roadmap</b> — M6→M24 timeline</li>
+    <li><b>12 · CTA double</b> — demo + reverse-audit</li>
+    <li><b>13 · Footer</b> — ADRs + sources + status</li>
+  </ul>
+
+  <div class="doc-footer">
+    <span>Direction A · landing density Linear-grade · single long page</span>
+    <span class="page-num">02 / 03</span>
+  </div>
+</section>
+
+<!-- ═══════════ PAGE 3 — DASHBOARD MOCKUP ═══════════ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="brand">
+      <div class="brand-mark">É</div>
+      <div class="brand-name">Egide-OS</div>
+      <div class="brand-tagline">Direction A · MSP dashboard mockup</div>
+    </div>
+    <div class="doc-meta">apps/web · (dashboard)</div>
+  </header>
+
+  <h2>Dashboard MSP — vue "Clients"</h2>
+
+  <div class="browser-frame">
+    <div class="browser-bar">
+      <div class="browser-dot"></div>
+      <div class="browser-dot"></div>
+      <div class="browser-dot"></div>
+      <span class="browser-url">app.egide.io/clients</span>
+    </div>
+
+    <div class="mock-dashboard">
+      <!-- Sidebar -->
+      <div class="mock-sidebar">
+        <div style="font-family: var(--font-mono); font-size: 6pt; color: var(--text-3); margin-bottom: 2mm; letter-spacing: 0.06em;">MSP CONSOLE</div>
+        <div class="mock-sidebar-item active">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Clients</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Compliance</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Audit-packs</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Edge agents</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Modules</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Reports</span>
+        </div>
+
+        <div style="font-family: var(--font-mono); font-size: 6pt; color: var(--text-3); margin: 4mm 0 2mm; letter-spacing: 0.06em;">SETTINGS</div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Team</span>
+        </div>
+        <div class="mock-sidebar-item">
+          <span class="mock-sidebar-item-icon"></span>
+          <span>Billing</span>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <div class="mock-main">
+        <div class="mock-toolbar">
+          <div>
+            <div style="font-size: 11pt; font-weight: 600;">Clients</div>
+            <div style="font-size: 7pt; color: var(--text-2); margin-top: 1mm;">23 active · 2 onboarding · all NIS2-tracked</div>
+          </div>
+          <div style="display: flex; gap: 2mm; font-size: 7.5pt;">
+            <span class="mock-btn mock-btn-secondary">Filter</span>
+            <span class="mock-btn mock-btn-primary">+ Add client</span>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="mock-stats">
+          <div class="mock-stat">
+            <div class="mock-stat-value">23</div>
+            <div class="mock-stat-label">Active tenants</div>
+          </div>
+          <div class="mock-stat">
+            <div class="mock-stat-value">87%</div>
+            <div class="mock-stat-label">Avg compliance score</div>
+          </div>
+          <div class="mock-stat">
+            <div class="mock-stat-value">412</div>
+            <div class="mock-stat-label">Endpoints monitored</div>
+          </div>
+          <div class="mock-stat">
+            <div class="mock-stat-value">17</div>
+            <div class="mock-stat-label">Audit-packs delivered</div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <table class="mock-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Sector</th>
+              <th>Frameworks</th>
+              <th>Modules</th>
+              <th>Score</th>
+              <th>Next audit</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Acme Industrie SAS</b><br /><span class="muted xsmall">152 employees</span></td>
+              <td>Manufacturing</td>
+              <td><span class="label-tag">ISO 27001</span> <span class="label-tag">NIS2</span></td>
+              <td><span class="label-tag-success label-tag">5</span></td>
+              <td class="score-good">92</td>
+              <td class="mono xsmall">2026-09-12</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+            <tr>
+              <td><b>Cabinet Lambert &amp; Co.</b><br /><span class="muted xsmall">28 employees</span></td>
+              <td>Conseil</td>
+              <td><span class="label-tag">RGPD</span></td>
+              <td><span class="label-tag-success label-tag">3</span></td>
+              <td class="score-good">88</td>
+              <td class="mono xsmall">2026-11-04</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+            <tr>
+              <td><b>Clinique Saint-Léon</b><br /><span class="muted xsmall">94 employees</span></td>
+              <td>Santé HDS</td>
+              <td><span class="label-tag">HDS</span> <span class="label-tag">ISO 27001</span></td>
+              <td><span class="label-tag-success label-tag">7</span></td>
+              <td class="score-warn">74</td>
+              <td class="mono xsmall">2026-06-30 ⚠</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+            <tr>
+              <td><b>Logipress Nord SARL</b><br /><span class="muted xsmall">42 employees</span></td>
+              <td>Logistique</td>
+              <td><span class="label-tag">NIS2 light</span></td>
+              <td><span class="label-tag-success label-tag">4</span></td>
+              <td class="score-warn">68</td>
+              <td class="mono xsmall">2027-02-14</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+            <tr>
+              <td><b>NorTech Paris</b><br /><span class="muted xsmall">71 employees</span></td>
+              <td>Édition logicielle</td>
+              <td><span class="label-tag">ISO 27001</span> <span class="label-tag">SOC 2</span></td>
+              <td><span class="label-tag-success label-tag">6</span></td>
+              <td class="score-good">95</td>
+              <td class="mono xsmall">2026-08-20</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+            <tr>
+              <td><b>Marais Pharma</b><br /><span class="muted xsmall">38 employees</span></td>
+              <td>Distribution médicale</td>
+              <td><span class="label-tag">RGPD</span> <span class="label-tag">HDS</span></td>
+              <td><span class="label-tag-warn label-tag">2</span></td>
+              <td class="score-danger">42</td>
+              <td class="mono xsmall">2026-06-10 ⚠</td>
+              <td class="mono xsmall" style="color: var(--accent);">View ›</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 6mm;">Design notes — dashboard</h2>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <h3>Sidebar fixe 30mm</h3>
+      <p class="xsmall muted">2 zones : MSP Console (Clients, Compliance, Audit-packs, Edge agents, Modules, Reports) + Settings (Team, Billing). Active state via accent-muted bg + accent text.</p>
+    </div>
+    <div class="card">
+      <h3>Toolbar dense</h3>
+      <p class="xsmall muted">Titre + count + filtres à droite. Tout sur une ligne 32px. Action primaire en accent vert, secondaire en border ghost.</p>
+    </div>
+    <div class="card">
+      <h3>Tableaux Linear-grade</h3>
+      <p class="xsmall muted">Row 32px max. Headers tout petits uppercase muted. Score en couleur fonction (vert 80+, orange 60-79, rouge &lt;60). Tags par framework.</p>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span>Direction A · dashboard tech-friendly · Linear-grade · MSP multi-tenant</span>
+    <span class="page-num">03 / 03</span>
+  </div>
+</section>
+
+</body>
+</html>
