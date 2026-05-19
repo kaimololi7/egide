@@ -62,3 +62,6 @@ ollama-models/
 # Generated
 generated/
 *.generated.*
+
+# Design prototypes restored from archive (not v0.2 product code)
+prototypes/
