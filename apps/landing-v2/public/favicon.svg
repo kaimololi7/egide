@@ -1,0 +1,18 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Égide-OS">
+  <!-- Background: deep navy matching the site bg -->
+  <rect x="0" y="0" width="64" height="64" rx="13" fill="#0A1628"/>
+  <!-- Subtle cyan inner border -->
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="12.25" fill="none" stroke="#00BFD8" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Big "E" monogram, white, matching ÉGIDE wordmark weight -->
+  <text x="32" y="50"
+        text-anchor="middle"
+        font-family="Inter, system-ui, sans-serif"
+        font-weight="900"
+        font-size="50"
+        letter-spacing="-2"
+        fill="#FFFFFF">E</text>
+  <!-- Red accent tick acting as a stylised accent aigu (signature of the ÉGIDE wordmark) -->
+  <rect x="26" y="9" width="18" height="6" rx="1.4" transform="rotate(-18 35 12)" fill="#DA2F2F"/>
+  <!-- Cyan dot in the bottom-right, nods to the OS half of the wordmark -->
+  <circle cx="51" cy="51" r="3.5" fill="#00BFD8"/>
+</svg>

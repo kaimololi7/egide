@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Égide — Architecture par tenant</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #0A1628;
+    background: #FFFFFF;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  body { width: 210mm; min-height: 297mm; padding: 14mm 14mm 12mm; }
+
+  /* Brand */
+  .brand-bar {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 8px; border-bottom: 2px solid #DA2F2F;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 4px;
+    background: #0A1628;
+    display: grid; place-items: center; color: #DA2F2F;
+    font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+  }
+  .brand-name { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+  .brand-tag { font-size: 10.5px; color: #6B7E96; margin-left: 6px; }
+  .doc-meta { font-size: 10px; color: #6B7E96; text-align: right; line-height: 1.4; }
+  .doc-meta strong { color: #0A1628; font-weight: 600; }
+
+  /* Title block */
+  h1 {
+    font-size: 22px; line-height: 1.2; margin: 14px 0 4px;
+    letter-spacing: -0.02em; font-weight: 700;
+  }
+  .subtitle { font-size: 11px; color: #6B7E96; margin-bottom: 14px; }
+
+  /* Section */
+  section { margin-bottom: 12px; }
+  h2 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #DA2F2F;
+    margin: 0 0 8px; padding-bottom: 4px;
+    border-bottom: 1px solid #E5E9EF;
+  }
+
+  /* Architecture diagram */
+  .diagram {
+    border: 1px solid #E5E9EF; border-radius: 4px;
+    padding: 12px; background: #F6F8FB;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .layer {
+    background: #FFFFFF; border: 1px solid #E5E9EF; border-radius: 3px;
+    padding: 8px 10px;
+  }
+  .layer h3 {
+    font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: #00BFD8; margin: 0 0 6px;
+  }
+  .layer.shared h3 { color: #DA2F2F; }
+  .layer ul { margin: 0; padding-left: 14px; font-size: 10px; line-height: 1.55; }
+  .layer li { color: #2B4768; }
+  .layer li b { color: #0A1628; }
+  .layer .note { font-size: 9px; color: #6B7E96; margin-top: 4px; font-style: italic; }
+
+  /* Cost table */
+  table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  th, td { padding: 5px 7px; text-align: left; border-bottom: 1px solid #E5E9EF; }
+  th {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #6B7E96; font-weight: 600; background: #F6F8FB;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tfoot td {
+    font-weight: 700; border-top: 2px solid #0A1628; border-bottom: none;
+    background: #F6F8FB;
+  }
+
+  /* KPI grid */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi {
+    border: 1px solid #E5E9EF; border-radius: 4px; padding: 10px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F6F8FB 100%);
+  }
+  .kpi .label {
+    font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #6B7E96; font-weight: 600;
+  }
+  .kpi .value {
+    font-size: 18px; font-weight: 700; color: #0A1628;
+    margin-top: 4px; letter-spacing: -0.02em;
+  }
+  .kpi .value .unit { font-size: 10px; color: #6B7E96; font-weight: 500; }
+  .kpi.accent .value { color: #DA2F2F; }
+  .kpi.cyan .value { color: #00BFD8; }
+
+  /* Footer */
+  footer {
+    position: absolute; bottom: 10mm; left: 14mm; right: 14mm;
+    display: flex; justify-content: space-between;
+    font-size: 8.5px; color: #6B7E96; padding-top: 6px;
+    border-top: 1px solid #E5E9EF;
+  }
+
+  /* Util */
+  .row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
+  .pill {
+    display: inline-block; padding: 1px 6px; border-radius: 999px;
+    font-size: 8.5px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .pill.dedicated { background: #FFE6E6; color: #A52020; }
+  .pill.shared { background: #E6F8FB; color: #007A8C; }
+</style>
+</head>
+<body>
+
+<div class="brand-bar">
+  <div class="brand">
+    <div class="brand-mark">É</div>
+    <div>
+      <div class="brand-name">Égide<span class="brand-tag">· cyber souveraine pour PME</span></div>
+    </div>
+  </div>
+  <div class="doc-meta">
+    <div><strong>One-pager · Architecture par tenant</strong></div>
+    <div>v1.0 — 16 mai 2026 · Confidentiel</div>
+  </div>
+</div>
+
+<h1>Architecture cible par tenant <span style="color:#DA2F2F">·</span> coût infra ramené à la licence</h1>
+<div class="subtitle">Modèle multi-tenant Kubernetes mutualisé sur Hetzner Cloud (Falkenstein FSN1 + Helsinki HEL1), isolation par namespace, base et bucket dédiés par PME.</div>
+
+<section>
+  <h2>1. Topologie — ressources mutualisées vs dédiées</h2>
+  <div class="diagram">
+    <div class="layer shared">
+      <h3>Plan de contrôle mutualisé <span class="pill shared">partagé · 100 tenants</span></h3>
+      <ul>
+        <li><b>Ingress + WAF</b> · Traefik + CrowdSec (LB Hetzner)</li>
+        <li><b>Identité</b> · Keycloak HA (SSO, MFA, OIDC)</li>
+        <li><b>Orchestration</b> · K3s 3 nœuds CCX23</li>
+        <li><b>SIEM</b> · Wazuh manager + indexer (2× CCX33)</li>
+        <li><b>Observabilité</b> · Prometheus + Loki + Grafana</li>
+        <li><b>Sauvegarde off-site</b> · Storage Box Helsinki (5 To)</li>
+      </ul>
+      <div class="note">Mutualisation jusqu'à 100 tenants PME par cellule régionale.</div>
+    </div>
+    <div class="layer">
+      <h3>Plan tenant isolé <span class="pill dedicated">dédié · par PME</span></h3>
+      <ul>
+        <li><b>Namespace K8s</b> · NetworkPolicy stricte, quotas CPU/RAM</li>
+        <li><b>Base PostgreSQL</b> · schéma chiffré (pgcrypto + KMS tenant)</li>
+        <li><b>Coffre-fort</b> · enclave Vault avec clé maître HSM tenant</li>
+        <li><b>Bucket S3</b> · MinIO bucket dédié (sauvegardes, preuves)</li>
+        <li><b>Agent control plane</b> · MQTT topic /tenants/{id}/#</li>
+        <li><b>Logs SIEM</b> · index Wazuh wazuh-alerts-{tenant}</li>
+      </ul>
+      <div class="note">Crypto-shredding garanti : suppression de la clé KMS = destruction logique.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Coût infrastructure mensuel — cellule de 100 tenants (Hetzner)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Composant</th>
+        <th>Réf. Hetzner</th>
+        <th>Qté</th>
+        <th class="num">PU / mois</th>
+        <th class="num">Total / mois</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Nœuds control-plane K3s</td><td>CCX23 (4 vCPU dédié, 16 Go)</td><td>3</td><td class="num">28,49 €</td><td class="num">85,47 €</td></tr>
+      <tr><td>Postgres HA (Patroni)</td><td>CCX23 + volume 200 Go</td><td>2</td><td class="num">37,29 €</td><td class="num">74,58 €</td></tr>
+      <tr><td>Wazuh SIEM cluster</td><td>CCX33 (8 vCPU, 32 Go)</td><td>2</td><td class="num">56,99 €</td><td class="num">113,98 €</td></tr>
+      <tr><td>MinIO object storage</td><td>Volumes 5 To NVMe</td><td>1</td><td class="num">220,00 €</td><td class="num">220,00 €</td></tr>
+      <tr><td>Observabilité + logs</td><td>CCX23</td><td>1</td><td class="num">28,49 €</td><td class="num">28,49 €</td></tr>
+      <tr><td>Load balancer + bande passante</td><td>LB21 + 20 To trafic</td><td>1</td><td class="num">30,00 €</td><td class="num">30,00 €</td></tr>
+      <tr><td>Sauvegarde off-site Helsinki</td><td>Storage Box BX21 (5 To)</td><td>1</td><td class="num">12,90 €</td><td class="num">12,90 €</td></tr>
+      <tr><td>Backups snapshots (+ 20 %)</td><td>—</td><td>—</td><td class="num">—</td><td class="num">60,69 €</td></tr>
+      <tr><td>DNS, TLS, e-mail transactionnel</td><td>Bunny + SES</td><td>—</td><td class="num">—</td><td class="num">12,00 €</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="4">Total infrastructure mutualisée · 100 tenants</td><td class="num">638,11 €</td></tr>
+    </tfoot>
+  </table>
+</section>
+
+<section>
+  <h2>3. Ramené à la licence — hypothèse PME moyenne 15 utilisateurs</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="label">Coût / tenant</div><div class="value">6,38<span class="unit"> €/mois</span></div></div>
+    <div class="kpi"><div class="label">+ stockage tenant moyen</div><div class="value">0,88<span class="unit"> €/mois</span></div></div>
+    <div class="kpi accent"><div class="label">Coût marginal / tenant</div><div class="value">7,26<span class="unit"> €/mois</span></div></div>
+    <div class="kpi cyan"><div class="label">Coût infra / licence</div><div class="value">0,48<span class="unit"> €/licence</span></div></div>
+  </div>
+  <div style="font-size:9.5px;color:#6B7E96;margin-top:8px;line-height:1.5">
+    Sur la formule <b>Égide Pro à 24 € / licence / mois</b>, l'infrastructure représente <b>2,0 %</b> du prix.
+    Marge brute infrastructurelle : <b>98 %</b>. Voir one-pager <i>Pricing &amp; rentabilité</i> pour le décompte complet (R&amp;D, support, CAC).
+  </div>
+</section>
+
+<section>
+  <h2>4. Hypothèses & scaling</h2>
+  <div class="row">
+    <div style="font-size:9.5px;color:#2B4768;line-height:1.6">
+      <b>Cellule régionale :</b> 100 tenants ≈ 1 500 licences ≈ 4 500 endpoints supervisés.
+      Au-delà, déploiement d'une nouvelle cellule (FRA1 ou NBG1) avec routage DNS géographique.<br/>
+      <b>Coût d'une cellule supplémentaire :</b> 638 € / mois.<br/>
+      <b>SLA cible :</b> 99,9 % (≤ 8 h 45 min d'indisponibilité / an), RPO 15 min, RTO 4 h.<br/>
+      <b>Conformité :</b> Hetzner ISO 27001, hébergement UE, RGPD-by-design, qualification SecNumCloud en option (cellule OVHcloud SNC, +180 % de coût infra).
+    </div>
+    <div style="font-size:9.5px;color:#2B4768;line-height:1.6">
+      <b>Sensibilité du coût / licence :</b><br/>
+      • 50 tenants / cellule → 0,85 €/lic.<br/>
+      • 100 tenants → <b>0,48 €/lic.</b><br/>
+      • 200 tenants (cellule saturée) → 0,28 €/lic.<br/>
+      <b>Bascule SecNumCloud (OVH SNC) :</b><br/>
+      • Coût cellule × 2,8 → 1,34 €/lic.<br/>
+      • Refacturé en option <i>Égide Sovereign</i> +12 €/lic.
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>Égide SAS · 1 rue de la République · 75001 Paris · contact@egide.security</div>
+  <div>Source coûts : grille Hetzner Cloud 05/2026 · TVA non comprise</div>
+</footer>
+
+</body>
+</html>
