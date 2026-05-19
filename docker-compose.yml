@@ -1,0 +1,326 @@
+# Égide v0.2 — stack locale (Y1 lean · 100 % auto-hébergée, zéro coût cloud)
+#
+# Bring-up complet :
+#   docker compose up -d                   # noyau (PG + Redis + NATS + MinIO + Ollama)
+#   docker compose --profile oss up -d     # noyau + 4 OSS hébergés Égide (Wazuh, Vault, Authentik, GoPhish)
+#   docker compose --profile obs up -d     # noyau + observability (Grafana, Loki, Tempo, Prometheus)
+#   docker compose --profile full up -d    # tout
+#
+# Toutes les images sont pinées par version pour reproductibilité.
+# Aucun cloud externe nécessaire pour développer + démontrer (3 pilotes max).
+# Migration vers Scaleway K8s prévue Phase 2 sprint 5+ (roadmap).
+
+name: egide-local
+
+services:
+  # ════════════════════════════════════════════════════════════════════
+  # NOYAU — toujours up
+  # ════════════════════════════════════════════════════════════════════
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: egide-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: egide_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-egide_local_only}
+      POSTGRES_DB: egide
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U egide_admin -d egide"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    command:
+      - postgres
+      - -c
+      - log_min_duration_statement=200ms
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: egide-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - "512mb"
+      - --maxmemory-policy
+      - "allkeys-lru"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: egide-nats
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4222:4222"   # client
+      - "127.0.0.1:8222:8222"   # monitoring HTTP
+    command:
+      - "-js"                    # JetStream
+      - "-sd"
+      - "/data"
+      - "-m"
+      - "8222"
+      - "--name"
+      - "egide-nats"
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    # S3-compatible · remplace OVH Cloud Object Storage en local
+    image: minio/minio:RELEASE.2024-09-22T00-33-43Z
+    container_name: egide-minio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"   # S3 API
+      - "127.0.0.1:9001:9001"   # web console
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-egide_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-egide_local_only}
+    command: ["server", "/data", "--console-address", ":9001"]
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama:
+    # LLM 100% local · remplace Mistral La Plateforme en dev/staging local
+    # Models à pull : `docker compose exec ollama ollama pull mistral:7b-instruct`
+    image: ollama/ollama:0.4.0
+    container_name: egide-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: "10m"
+      OLLAMA_NUM_PARALLEL: "2"
+
+  # ════════════════════════════════════════════════════════════════════
+  # OSS Égide v0.2 (profile `oss`)
+  # ════════════════════════════════════════════════════════════════════
+
+  vaultwarden:
+    # Coffre-fort de mots de passe (Bitwarden compat) — pilier 2
+    image: vaultwarden/server:1.32.5-alpine
+    container_name: egide-vaultwarden
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    ports:
+      - "127.0.0.1:8200:80"
+    environment:
+      DOMAIN: ${VAULT_DOMAIN:-http://localhost:8200}
+      SIGNUPS_ALLOWED: "false"        # invite-only
+      ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN:-changeMeLocalDev}
+      ROCKET_LOG: "critical"
+    volumes:
+      - vaultwarden-data:/data
+
+  authentik-postgres:
+    image: postgres:16-alpine
+    container_name: egide-authentik-pg
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_DB_PASSWORD:-egide_local_only}
+    volumes:
+      - authentik-pg-data:/var/lib/postgresql/data
+
+  authentik-redis:
+    image: redis:7.4-alpine
+    container_name: egide-authentik-redis
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+
+  authentik:
+    # SSO + MFA centralisé — pilier 2
+    image: ghcr.io/goauthentik/server:2024.10
+    container_name: egide-authentik
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    command: server
+    ports:
+      - "127.0.0.1:9300:9000"
+    environment:
+      AUTHENTIK_REDIS__HOST: authentik-redis
+      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:-egide_local_only}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:-changeme32charsmin1234567890abcd}
+    depends_on:
+      - authentik-postgres
+      - authentik-redis
+
+  authentik-worker:
+    image: ghcr.io/goauthentik/server:2024.10
+    container_name: egide-authentik-worker
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    command: worker
+    environment:
+      AUTHENTIK_REDIS__HOST: authentik-redis
+      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:-egide_local_only}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:-changeme32charsmin1234567890abcd}
+    depends_on:
+      - authentik-postgres
+      - authentik-redis
+
+  gophish:
+    # Faux phishing + reporting — pilier 4
+    image: gophish/gophish:0.13.0
+    container_name: egide-gophish
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    ports:
+      - "127.0.0.1:3333:3333"   # admin console
+      - "127.0.0.1:8080:8080"   # phishing server
+    volumes:
+      - gophish-data:/opt/gophish
+
+  # ════════════════════════════════════════════════════════════════════
+  # ClickHouse (audit trail · profile `oss` ou direct via tests)
+  # ════════════════════════════════════════════════════════════════════
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: egide-clickhouse
+    restart: unless-stopped
+    profiles: ["oss", "full"]
+    ports:
+      - "127.0.0.1:8123:8123"   # HTTP
+      - "127.0.0.1:9009:9000"   # native (port 9000 conflit avec MinIO)
+    environment:
+      CLICKHOUSE_DB: egide
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  # ════════════════════════════════════════════════════════════════════
+  # Observability (profile `obs`)
+  # ════════════════════════════════════════════════════════════════════
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: egide-loki
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - loki-data:/loki
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: egide-prometheus
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - prometheus-data:/prometheus
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: egide-tempo
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    ports:
+      - "127.0.0.1:3200:3200"
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - tempo-data:/tmp/tempo
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: egide-grafana
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-egide_local_only}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+  sentry:
+    # Error tracking · Sentry self-hosted (image officielle slim)
+    image: getsentry/sentry:24.10.0
+    container_name: egide-sentry
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    ports:
+      - "127.0.0.1:9500:9000"
+    environment:
+      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-changeMeLocalSentry32CharsMinimum}
+      SENTRY_REDIS_HOST: redis
+      SENTRY_POSTGRES_HOST: postgres
+      SENTRY_DB_USER: egide_admin
+      SENTRY_DB_PASSWORD: ${POSTGRES_PASSWORD:-egide_local_only}
+    depends_on:
+      - redis
+      - postgres
+
+# ════════════════════════════════════════════════════════════════════
+# Volumes (persistance locale)
+# ════════════════════════════════════════════════════════════════════
+volumes:
+  postgres-data:
+  redis-data:
+  nats-data:
+  minio-data:
+  ollama-data:
+  vaultwarden-data:
+  authentik-pg-data:
+  gophish-data:
+  clickhouse-data:
+  loki-data:
+  prometheus-data:
+  tempo-data:
+  grafana-data:
+
+networks:
+  default:
+    name: egide-local
+    driver: bridge

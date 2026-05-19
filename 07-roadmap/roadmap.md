@@ -42,12 +42,23 @@
 - **KR 5.2** : Ratio postes / SOC analyst ≥ 500 (N/A → 500)
 - **KR 5.3** : Tier 1 automation traite ≥ 40 % des alertes (0 → 40 %)
 
+## Stratégie d'hébergement Y1 — local-first
+
+**Décision actée 2026-05-19** : hébergement 100 % local sur machine fondateur jusqu'à atteinte de l'un des critères de migration (cf. `09-ops/local-setup.md`).
+
+- **Y1 lean (Sprint 0-12)** : `docker-compose.yml` racine · 0 € infra cloud · 3 pilotes max
+- **Y2 Scaleway K8s (Sprint 13+)** : déclenché par 3 clients payants OU 1 SLA 24/7 OU > 16 GB données OU audit externe demandé
+
+→ Économie estimée Y1 : ~3 000 € (250 €/mois cloud évités × 12 mois).
+
 ## Now (sprints actuels · Mai-Juin 2026)
 
 | Initiative | Outcome attendu | KR lié | Statut |
 |---|---|---|---|
-| **Sprint 0 méthodo** : Discovery → Ops | SPRINT-0-CHECKLIST 100 % | KR 1.x | 🟢 En piste (8 stories sur 8) |
-| **Sprint 1** : Acquisition + audit gratuit | Marc peut réserver audit via Cal.com | KR 2.1 | 🟢 Ready |
+| **Sprint 0 méthodo** : Discovery → Ops | SPRINT-0-CHECKLIST 100 % | KR 1.x | ✅ Livré |
+| **Sprint 0 bonus** : Questionnaire (Epic 0 · ADRs 0007/0008 · wireframe wizard) | Wizard cliquable localhost:3200/audit-gratuit | KR 1.1 | ✅ Livré |
+| **Sprint 0 bonus** : docker-compose local complet | Stack démarrable en 5 min sur la machine | KR 1.1 | ✅ Livré |
+| **Sprint 1** : Acquisition + audit gratuit (réel · pas wireframe) | Marc peut réserver audit via Cal.com + remplir wizard en prod local | KR 2.1 | 🟢 Ready |
 | **Sprint 2** : Onboarding + matchmaker | Pilote n°1 déployable | KR 1.1, KR 2.2 | 🟢 Ready |
 
 ## Next (prochains 1-3 mois · Juillet-Septembre 2026)
@@ -64,6 +75,7 @@
 
 | Initiative | Hypothèse | À valider quand ? |
 |---|---|---|
+| **Migration Scaleway K8s** (depuis local) | Dès 3 clients payants OU 1 demande SLA 24/7 OU > 16 GB données client | déclencheur, pas date | (Sprint 5-13 selon trajectoire) |
 | Astreinte 24/7 (au lieu de 13/7) | Si &gt; 30 clients, la marge couvre 2 SOC CDI | M10-M12 |
 | Pack métier industrie agro + commerce | Si feedback pilotes juridique + santé positifs, on extend | M9-M12 |
 | App native iOS / Android (au-delà PWA) | Si dirigeants demandent activement | M12-M15 |
