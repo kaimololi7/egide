@@ -3,7 +3,7 @@ module github.com/egide/egide/services/validator
 go 1.25.9
 
 require (
-	github.com/jackc/pgx/v5 v5.9.2
+	github.com/jackc/pgx/v5 v5.10.0
 	github.com/labstack/echo/v4 v4.13.3
 )
 
